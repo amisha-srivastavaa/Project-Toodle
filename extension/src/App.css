@@ -1,0 +1,190 @@
+
+* {
+  box-sizing: border-box;
+}
+
+.toodle-shell {
+  width: 360px;
+  min-height: 520px;
+  padding: 20px;
+  font-family: Arial, sans-serif;
+  color: #363047;
+  background: #faf8ff;
+}
+
+/* Header */
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 22px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mascot {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: #e9ddff;
+  color: #8059c7;
+  font-size: 25px;
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: 24px;
+  color: #7553b4;
+}
+
+.brand p {
+  margin: 3px 0 0;
+  font-size: 11px;
+  color: #8c839c;
+}
+
+.status {
+  font-size: 11px;
+  color: #569c75;
+  background: #e7f5eb;
+  padding: 7px 10px;
+  border-radius: 20px;
+}
+
+/* Welcome card */
+
+.welcome-card {
+  background: linear-gradient(135deg, #eaddff, #f3eaff);
+  padding: 20px;
+  border-radius: 20px;
+}
+
+.eyebrow,
+.focus-card > span {
+  font-size: 10px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  color: #7955ae;
+}
+
+.welcome-card h2 {
+  margin: 12px 0 8px;
+  font-size: 25px;
+}
+
+.welcome-card p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #665a78;
+}
+
+.quote {
+  margin-top: 15px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #ffffff91;
+  font-size: 12px;
+  font-style: italic;
+  color: #7553a7;
+}
+
+/* Progress cards */
+
+.stats-section {
+  margin-top: 22px;
+}
+
+.stats-section h3,
+.features h3 {
+  font-size: 15px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.stat-card {
+  background: white;
+  padding: 15px;
+  border: 1px solid #eee8f7;
+  border-radius: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.stat-card span {
+  font-size: 20px;
+}
+
+.stat-card strong {
+  font-size: 14px;
+}
+
+.stat-card small {
+  color: #92899e;
+  font-size: 11px;
+}
+
+/* Focus card */
+
+.focus-card {
+  margin-top: 18px;
+  padding: 17px;
+  border-radius: 16px;
+  background: #f0eafa;
+}
+
+.focus-card h3 {
+  font-size: 15px;
+  margin: 10px 0 6px;
+}
+
+.focus-card p,
+.features p {
+  font-size: 12px;
+  line-height: 1.6;
+  color: #776e85;
+}
+
+/* Features and footer */
+
+.features {
+  margin-top: 20px;
+}
+
+.features p {
+  padding: 4px 0;
+}
+
+footer {
+  text-align: center;
+  color: #a299b0;
+  font-size: 10px;
+  margin-top: 22px;
+}
+.focus-card button {
+  margin-top: 12px;
+  padding: 11px 16px;
+  border: none;
+  border-radius: 12px;
+  background: #8059c7;
+  color: white;
+  font-size: 12px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.focus-card button:hover {
+  background: #6943ad;
+}
