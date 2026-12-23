@@ -1,18 +1,20 @@
-
 {
   "manifest_version": 3,
   "name": "Toodle - Your Coding Companion",
   "version": "1.0.0",
   "description": "Your personal AI-powered DSA learning companion.",
 
+  "permissions": [
+    "storage"
+  ],
+
   "action": {
     "default_title": "Open Toodle",
     "default_popup": "index.html"
   },
 
- "host_permissions": [
-  "http://127.0.0.1:8000/*"
-
+  "host_permissions": [
+    "http://127.0.0.1:8000/*"
   ],
 
   "content_scripts": [
