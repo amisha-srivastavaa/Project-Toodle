@@ -1,9 +1,20 @@
 
-from typing import List, Literal, Optional
+from typing import Any, List, Literal, Optional
 from pydantic import BaseModel, Field
 
 
-# 1. Individual coding mistakes
+# Incoming request from the Chrome extension
+class CodeRequest(BaseModel):
+    code: str
+    language: str
+    problem_title: str
+    problem_description: Optional[str] = None
+    examples: Optional[Any] = None
+    constraints: Optional[Any] = None
+    problem_url: Optional[str] = None
+
+
+# Individual coding mistakes
 class CodeIssue(BaseModel):
     title: str
     category: str
@@ -13,34 +24,34 @@ class CodeIssue(BaseModel):
     suggestion: str
 
 
-# 2. Progressive hints
+# Progressive hints
 class Hint(BaseModel):
     level: Literal["gentle", "guided", "specific"]
     content: str
 
 
-# 3. Better approach explanation
+# Better approach explanation
 class BetterApproach(BaseModel):
     approach: str
     explanation: str
     why_better: str
 
 
-# 4. Time and space complexity
+# Time and space complexity
 class ComplexityAnalysis(BaseModel):
     time_complexity: str
     space_complexity: str
     explanation: str
 
 
-# 5. Personalised practice recommendation
+# Personalised practice recommendation
 class PracticeRecommendation(BaseModel):
     topic: str
     reason: str
     suggested_focus: str
 
 
-# 6. Complete Toodle analysis response
+# Complete Toodle analysis response
 class CodeAnalysisResponse(BaseModel):
     success: bool
     problem: str

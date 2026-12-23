@@ -1,18 +1,18 @@
+import type { ReactNode } from 'react';
 
 interface ProgressCardProps {
-  icon: string;
+  icon: ReactNode;
   value: string;
   label: string;
 }
 
-function ProgressCard({
-  icon,
-  value,
-  label
-}: ProgressCardProps) {
+function ProgressCard({ icon, value, label }: ProgressCardProps) {
   return (
     <div className="stat-card">
-      <span>{icon}</span>
+      <div className="stat-card-top">
+        <span style={{ fontSize: 11 }}>{label}</span>
+        {icon}
+      </div>
       <strong>{value}</strong>
       <small>{label}</small>
     </div>

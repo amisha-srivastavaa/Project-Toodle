@@ -1,11 +1,12 @@
-
 * {
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  min-width: 360px;
-  font-family: Arial, sans-serif;
-  background: #faf8ff;
+  min-width: 368px;
+  font-family: var(--t-font-sans);
+  background: var(--t-bg);
+  color: var(--t-text);
+  -webkit-font-smoothing: antialiased;
 }

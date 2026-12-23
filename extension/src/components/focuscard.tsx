@@ -1,3 +1,4 @@
+import { CheckCircle2 } from 'lucide-react';
 
 interface FocusCardProps {
   onComplete: () => void;
@@ -7,22 +8,18 @@ interface FocusCardProps {
 function FocusCard({ onComplete, sessions }: FocusCardProps) {
   return (
     <section className="focus-card">
-      <span>TODAY'S FOCUS</span>
-
-      <h3>Think before you code.</h3>
-
+      <span className="eyebrow">READINESS CHECK</span>
+      <h3>Think before you submit.</h3>
       <p>
-        Understand the problem, find your approach,
-        and learn from every mistake.
+        Classify the pattern, validate edge cases, and keep hint levels low.
       </p>
-
-      <button onClick={onComplete}>
-        Complete a practice session ✨
-      </button>
-
-      <p>
-        Practice sessions completed: {sessions}
-      </p>
+      <div className="focus-actions">
+        <button type="button" onClick={onComplete}>
+          <CheckCircle2 size={14} strokeWidth={2} />
+          Log session (+10 XP)
+        </button>
+        <span className="focus-meta">{sessions} logged</span>
+      </div>
     </section>
   );
 }

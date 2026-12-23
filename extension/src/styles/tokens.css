@@ -1,0 +1,95 @@
+/* TOODLE Design Tokens — Bespoke Engineering Instrument (Flush Hairline System) */
+:root {
+  /* Surfaces */
+  --t-bg: #f8fafc;
+  --t-surface: #ffffff;
+  --t-surface-subtle: #f1f5f9;
+  --t-surface-hover: #f8fafc;
+  --t-ink-panel: #0f172a;
+
+  /* Hairlines */
+  --t-border: #e2e8f0;
+  --t-border-strong: #cbd5e1;
+
+  /* Primary Light-Blue Signal Accent */
+  --t-primary: #0ea5e9;
+  --t-primary-hover: #0284c7;
+  --t-primary-bright: #38bdf8;
+  --t-primary-soft: #e0f2fe;
+  --t-primary-tint: #f0f9ff;
+  --t-primary-border: #bae6fd;
+  --t-primary-ring: rgba(14, 165, 233, 0.2);
+
+  /* Slate Typography */
+  --t-text: #0f172a;
+  --t-text-secondary: #475569;
+  --t-text-muted: #64748b;
+
+  /* Semantic Verdict Tokens */
+  --t-ac-bg: #ecfdf5;
+  --t-ac-text: #047857;
+  --t-ac-border: #a7f3d0;
+  --t-ac-solid: #10b981;
+
+  --t-wa-bg: #fff1f2;
+  --t-wa-text: #be123c;
+  --t-wa-border: #fecdd3;
+  --t-wa-solid: #e11d48;
+
+  --t-tle-bg: #fffbeb;
+  --t-tle-text: #b45309;
+  --t-tle-border: #fde68a;
+  --t-tle-solid: #d97706;
+
+  --t-re-bg: #f5f3ff;
+  --t-re-text: #6d28d9;
+  --t-re-border: #ddd6fe;
+  --t-re-solid: #7c3aed;
+
+  /* Light-Blue Contribution Matrix Ramp */
+  --t-heat-0: #eef2f6;
+  --t-heat-1: #bae6fd;
+  --t-heat-2: #38bdf8;
+  --t-heat-3: #0284c7;
+  --t-heat-4: #0369a1;
+
+  /* Fonts */
+  --t-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --t-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Sharp Engineering Radii */
+  --t-radius-xs: 2px;
+  --t-radius-sm: 4px;
+  --t-radius-md: 6px;
+}
+
+.t-mono {
+  font-family: var(--t-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.t-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--t-surface-subtle);
+  border: 1px solid var(--t-border-strong);
+  color: var(--t-text-secondary);
+  font-family: var(--t-font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+@keyframes t-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
