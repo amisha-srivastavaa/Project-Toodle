@@ -48,11 +48,17 @@ Competitive programming learners often get stuck, jump straight to an editorial 
 
 ## Screenshots
 
-No screenshots are currently committed in `docs/screenshots/`. To add them, capture and place the following files in `docs/screenshots/`:
+### LeetCode Analysis Panel
+![Toodle analysis panel on a LeetCode problem page](docs/screenshots/leetcode-panel.png)
+*Floating mentor panel on LeetCode displaying the verdict strip, source badge, progressive 4-level hints, and detected issues.*
 
-- `docs/screenshots/leetcode-panel.png` — Toodle floating analysis panel on a LeetCode problem page.
-- `docs/screenshots/extension-popup.png` — Chrome extension popup showing Backend and AI Provider status.
-- `docs/screenshots/dashboard.png` — Toodle Learning Dashboard (heatmap, analytics, or Mistake Inspector).
+### Chrome Extension Popup
+![Toodle Chrome extension popup](docs/screenshots/extension-popup.png)
+*Extension popup separating Backend connectivity from AI Provider status (`Ollama`, `Mock`, `Offline`, or `Unknown`).*
+
+### Learning Dashboard
+![Toodle Learning Dashboard](docs/screenshots/dashboard.png)
+*Local analytics dashboard with the 26-week contribution heatmap, verdict distribution, independence trend, topic mastery, Mistake Inspector, flashcards, and DSA sheets.*
 
 ## System Architecture
 
