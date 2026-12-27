@@ -5,6 +5,7 @@ import re
 from typing import Any, Optional
 
 from ai_engine.ast_analyzer import analyze_python_ast
+from ai_engine.multilang_analyzer import analyze_multilang
 from ai_engine.provider import (
     AnalysisProvider,
     MockAIProvider,
@@ -94,10 +95,16 @@ def _extract_code_signals(code: str, language: str = "") -> dict[str, bool]:
         ),
     }
 
-    if language.lower().strip() in ("python", "py"):
+    lang = language.lower().strip()
+    if lang in ("python", "py", "python3"):
         ast_res = analyze_python_ast(text)
         if ast_res.parsed:
             for key, val in ast_res.signals.items():
+                signals[key] = bool(val)
+    else:
+        ml_res = analyze_multilang(text, lang)
+        if ml_res is not None:
+            for key, val in ml_res.signals.items():
                 signals[key] = bool(val)
 
     return signals
