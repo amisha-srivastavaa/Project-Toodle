@@ -60,7 +60,29 @@ def _static_only_fallback(
             "AI analysis is currently unavailable, and static analysis did not "
             "flag any known patterns. This does not confirm that your code is correct."
         )
-        hints = []
+        hints = [
+            {
+                "level": "gentle",
+                "content": (
+                    f"For '{request.problem_title}', trace your code step by step on "
+                    "a normal case and a boundary case (such as 0, negative, or empty input)."
+                ),
+            },
+            {
+                "level": "guided",
+                "content": (
+                    "Check whether your state updates and loop conditions preserve "
+                    "the problem's core invariant on every iteration."
+                ),
+            },
+            {
+                "level": "specific",
+                "content": (
+                    "Review your return value and any arithmetic or indexing operations "
+                    "against the problem constraints. (AI-specific pointer unavailable offline.)"
+                ),
+            },
+        ]
 
     return {
         "success": True,

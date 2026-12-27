@@ -858,7 +858,7 @@
     const badgeText = createText("span", vStyle.label, "10.5px", vStyle.text);
     const complexityBadge = createText(
       "span",
-      data.complexity?.time_complexity ? `Time: ${data.complexity.time_complexity}` : "Static+AI",
+      data.complexity?.time_complexity ? `Time: ${data.complexity.time_complexity}` : sourceLabel,
       "10px",
       vStyle.text
     );

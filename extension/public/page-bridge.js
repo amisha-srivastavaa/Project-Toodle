@@ -24,17 +24,20 @@
 
     // Try accessing Monaco's editor models
     const models = window.monaco?.editor?.getModels?.() || [];
-
-    const code = models.length > 0
-      ? models[0].getValue()
-      : null;
+    const activeModel = models.length > 0 ? models[0] : null;
+    const code = activeModel ? activeModel.getValue() : null;
+    const language =
+      activeModel && typeof activeModel.getLanguageId === 'function'
+        ? activeModel.getLanguageId()
+        : null;
 
     // Send the result back to the extension scoped to the page origin
     window.postMessage({
       source: 'TOODLE_PAGE',
       type: 'CODE_RESULT',
       requestId: message.requestId,
-      code: code
+      code: code,
+      language: language
     }, window.location.origin);
   });
 })();

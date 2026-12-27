@@ -53,6 +53,38 @@ def analyze_code(code, language):
                 )
             )
 
+    # Check for digit-reversal / positive-loop without negative input guard
+    has_digit_mod = bool(re.search(r"%\s*10\b", code))
+    has_pos_loop = bool(re.search(r"while\s*\(?\s*\w+\s*>\s*0\s*\)?", code))
+    has_neg_guard = bool(re.search(r"<\s*0\b|<=\s*-1\b", code))
+    if has_digit_mod and has_pos_loop and not has_neg_guard:
+        match = re.search(r"while\s*\(?\s*\w+\s*>\s*0\s*\)?", code)
+        issues.append(
+            make_issue(
+                "Potential unhandled negative input",
+                "boundary_condition",
+                "medium",
+                "The code extracts digits in a positive loop without an explicit negative-input check.",
+                match.group(0) if match else "% 10",
+                "Verify what your function should return when the input is negative."
+            )
+        )
+
+    # Check for integer overflow risk when multiplying by 10 in C++/Java int arithmetic
+    if language in ["cpp", "c++", "java"]:
+        overflow_match = re.search(r"\w+\s*=\s*\w+\s*\*\s*10\s*\+", code)
+        if overflow_match and not re.search(r"\b(?:long|long long|INT_MAX|Integer\.MAX_VALUE)\b", code):
+            issues.append(
+                make_issue(
+                    "Potential integer overflow risk",
+                    "overflow",
+                    "medium",
+                    "Multiplying an integer accumulator by 10 may overflow 32-bit signed int limits on large inputs.",
+                    overflow_match.group(0),
+                    "Consider using a wider integer type or reversing only half the digits."
+                )
+            )
+
     # -------------------------
     # C++ ANALYSIS
     # -------------------------

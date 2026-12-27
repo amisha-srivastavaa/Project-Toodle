@@ -45,6 +45,18 @@ class TestStaticAnalyzer(unittest.TestCase):
         issues = analyze_code(code, "python")
         self.assertEqual(issues, [])
 
+    def test_palindrome_negative_input_check(self):
+        code = "rev = 0\nwhile x > 0:\n    rev = rev * 10 + x % 10\n    x //= 10\n"
+        issues = analyze_code(code, "python")
+        titles = [i["title"] for i in issues]
+        self.assertIn("Potential unhandled negative input", titles)
+
+    def test_cpp_integer_overflow_check(self):
+        code = "int rev = 0; while (x > 0) { rev = rev * 10 + x % 10; x /= 10; }"
+        issues = analyze_code(code, "cpp")
+        titles = [i["title"] for i in issues]
+        self.assertIn("Potential integer overflow risk", titles)
+
 
 if __name__ == "__main__":
     unittest.main()
