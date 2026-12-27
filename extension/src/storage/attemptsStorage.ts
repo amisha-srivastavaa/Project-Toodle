@@ -427,3 +427,54 @@ export function computeHeatmapCells(
   }
   return grid;
 }
+
+export interface AchievementItem {
+  id: string;
+  title: string;
+  unlocked: boolean;
+}
+
+export interface GamificationSummary {
+  xp: number;
+  achievements: AchievementItem[];
+}
+
+export function computeXpAndAchievements(
+  attempts: Attempt[],
+  streak: number,
+): GamificationSummary {
+  const seenIds = new Set<string>();
+  let xp = 0;
+  let acCount = 0;
+
+  for (const attempt of attempts) {
+    if (!attempt?.id || seenIds.has(attempt.id)) continue;
+    seenIds.add(attempt.id);
+    xp += 10;
+    if (attempt.verdict === 'AC') {
+      xp += 20;
+      acCount += 1;
+    }
+    if (attempt.hintLevelReached === 1) {
+      xp += 5;
+    }
+  }
+
+  const total = seenIds.size;
+  const mastery = computeTopicMastery(Array.from(attempts));
+  const hasMasteredPattern = mastery.some(
+    (m) => m.attempts >= 2 && m.masteryScore >= 80,
+  );
+
+  const achievements: AchievementItem[] = [
+    { id: 'first_analysis', title: 'First Analysis', unlocked: total >= 1 },
+    { id: 'five_attempts', title: '5 Problems Attempted', unlocked: total >= 5 },
+    { id: 'ten_attempts', title: '10 Problems Attempted', unlocked: total >= 10 },
+    { id: 'first_ac', title: 'First Accepted', unlocked: acCount >= 1 },
+    { id: 'streak_3', title: '3-Day Streak', unlocked: streak >= 3 },
+    { id: 'streak_7', title: '7-Day Streak', unlocked: streak >= 7 },
+    { id: 'pattern_mastered', title: 'Pattern Mastered', unlocked: hasMasteredPattern },
+  ];
+
+  return { xp, achievements };
+}

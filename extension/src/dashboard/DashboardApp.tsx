@@ -4,6 +4,7 @@ import type { Attempt, ReviewRating, Verdict } from '../types/attempt';
 import {
   clearMockData,
   computeActiveStreak,
+  computeXpAndAchievements,
   isFlashcardDueToday,
   seedMockData,
   seedMockDataIfEmpty,
@@ -81,6 +82,7 @@ export default function DashboardApp() {
     const sheetDone = SHEET_PROBLEMS.filter(
       (p) => completedSet.has(p.id) || acSlugs.has(p.slug),
     ).length;
+    const gamification = computeXpAndAchievements(attempts, streak);
 
     return {
       total,
@@ -91,6 +93,8 @@ export default function DashboardApp() {
       hasMockData,
       sheetDone,
       sheetTotal: SHEET_PROBLEMS.length,
+      xp: gamification.xp,
+      achievements: gamification.achievements,
     };
   }, [attempts, completedSheetIds]);
 
@@ -268,6 +272,15 @@ export default function DashboardApp() {
           <span className="telemetry-key">Solve Indep</span>
           <span className="telemetry-val good">{stats.acRate}%</span>
         </button>
+
+        <button
+          type="button"
+          className="telemetry-cell"
+          onClick={() => setActiveTab('overview')}
+        >
+          <span className="telemetry-key">XP</span>
+          <span className="telemetry-val accent">{stats.xp}</span>
+        </button>
       </div>
 
       {/* Main Centered Workspace */}
@@ -336,6 +349,45 @@ export default function DashboardApp() {
                   ))}
                 </div>
               )}
+            </section>
+          )}
+
+          {activeTab === 'overview' && (
+            <section className="workspace-band">
+              <div className="band-header">
+                <span className="band-title">Milestones</span>
+                <span className="band-meta mono" style={{ fontSize: 11 }}>
+                  {stats.achievements.filter((a) => a.unlocked).length}/
+                  {stats.achievements.length} unlocked · {stats.xp} XP
+                </span>
+              </div>
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: 8,
+                  padding: '12px 16px',
+                }}
+              >
+                {stats.achievements.map((item) => (
+                  <span
+                    key={item.id}
+                    className={`verdict-tag ${item.unlocked ? 'tag-AC' : ''}`}
+                    style={
+                      item.unlocked
+                        ? undefined
+                        : {
+                            background: '#f1f5f9',
+                            color: '#64748b',
+                            borderColor: '#e2e8f0',
+                          }
+                    }
+                  >
+                    {item.unlocked ? '✓ ' : ''}
+                    {item.title}
+                  </span>
+                ))}
+              </div>
             </section>
           )}
 

@@ -12,6 +12,7 @@
   if (document.getElementById(BUTTON_ID)) return;
 
   let currentRequestId = null;
+  let bridgeTimeoutId = null;
 
   // Inject minimal keyframes for loading spinner
   if (!document.getElementById(STYLE_ID)) {
@@ -387,6 +388,20 @@
     panel.style.display = "block";
 
     currentRequestId = String(Date.now());
+    if (bridgeTimeoutId) {
+      window.clearTimeout(bridgeTimeoutId);
+    }
+    const pendingId = currentRequestId;
+    bridgeTimeoutId = window.setTimeout(() => {
+      if (currentRequestId !== pendingId) return;
+      bridgeTimeoutId = null;
+      showDiagnosticError(
+        "ERR_BRIDGE_TIMEOUT",
+        "Could not read the LeetCode editor.",
+        "Open a LeetCode problem page with an active code editor and retry."
+      );
+    }, 4000);
+
     window.postMessage(
       {
         source: "TOODLE_EXTENSION",
@@ -1147,6 +1162,10 @@
       return;
     }
     if (message.requestId !== currentRequestId) return;
+    if (bridgeTimeoutId) {
+      window.clearTimeout(bridgeTimeoutId);
+      bridgeTimeoutId = null;
+    }
 
     if (typeof message.code !== "string" || !message.code.trim()) {
       showDiagnosticError(
@@ -1224,6 +1243,10 @@
       }
 
       if (message.requestId !== currentRequestId) return;
+    if (bridgeTimeoutId) {
+      window.clearTimeout(bridgeTimeoutId);
+      bridgeTimeoutId = null;
+    }
 
       const attemptEntry = buildAttemptEntry(data, problemTitle, window.location.href);
       logAttemptToStorage(attemptEntry);
@@ -1231,6 +1254,10 @@
     } catch (error) {
       console.error("Toodle backend error:", error);
       if (message.requestId !== currentRequestId) return;
+    if (bridgeTimeoutId) {
+      window.clearTimeout(bridgeTimeoutId);
+      bridgeTimeoutId = null;
+    }
       if (error?.name === "AbortError") {
         showDiagnosticError(
           "TIMEOUT",
