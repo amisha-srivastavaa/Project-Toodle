@@ -56,7 +56,7 @@ function App() {
   const [attempts, setAttempts] = useState<Attempt[]>([]);
   const [backendStatus, setBackendStatus] = useState<BackendStatus>('idle');
   const [backendMessage, setBackendMessage] = useState<string>('');
-  const [_aiHealth, setAiHealth] = useState<AiHealthInfo | null>(null);
+  const [aiHealth, setAiHealth] = useState<AiHealthInfo | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -175,6 +175,53 @@ function App() {
           ? 'BACKEND // OFFLINE'
           : 'CHECK BACKEND';
 
+  const backendIndicator =
+    backendStatus === 'online'
+      ? 'Online'
+      : backendStatus === 'offline'
+        ? 'Offline'
+        : backendStatus === 'checking'
+          ? 'Checking...'
+          : 'Not checked';
+
+  const providerDisplay = (() => {
+    if (backendStatus !== 'online' || !aiHealth) {
+      return {
+        label: 'Unknown',
+        status: 'Not verified',
+        description:
+          backendStatus === 'offline'
+            ? 'Cannot verify AI provider while backend is unreachable.'
+            : 'Run Check Backend to verify backend and AI provider status.',
+      };
+    }
+    if (
+      aiHealth.activeProvider === 'ollama' &&
+      aiHealth.available &&
+      aiHealth.ollamaReachable
+    ) {
+      return {
+        label: 'Ollama',
+        status: 'Local AI available',
+        description: 'Toodle is using its configured local AI model.',
+      };
+    }
+    if (aiHealth.activeProvider === 'mock') {
+      return {
+        label: 'Mock',
+        status: 'Testing mode',
+        description:
+          'Toodle is returning mock analysis, not genuine AI-generated feedback.',
+      };
+    }
+    return {
+      label: 'Offline',
+      status: 'AI unavailable',
+      description:
+        'AI analysis is unavailable. Static code analysis may still work.',
+    };
+  })();
+
   return (
     <main className="toodle-shell">
       <Header
@@ -251,6 +298,22 @@ function App() {
             {backendMessage}
           </p>
         )}
+      </section>
+
+      {/* Separate Backend & AI Provider Status Readout */}
+      <section className="popup-band" aria-label="System status">
+        <span className="eyebrow">SYSTEM STATUS</span>
+        <div className="popup-latest-row">
+          <span className="popup-muted">Backend</span>
+          <strong className="popup-latest-title">{backendIndicator}</strong>
+        </div>
+        <div className="popup-latest-row">
+          <span className="popup-muted">AI Provider</span>
+          <strong className="popup-latest-title">
+            {providerDisplay.label} · {providerDisplay.status}
+          </strong>
+        </div>
+        <p className="popup-muted">{providerDisplay.description}</p>
       </section>
 
       {/* Pipeline Summary */}
