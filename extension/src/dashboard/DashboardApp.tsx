@@ -16,6 +16,7 @@ import {
   subscribeToSheetChanges,
   toggleCompletedSheetId,
 } from '../storage/sheetsStorage';
+import { buildLearningProfile } from '../storage/learningProfile';
 import { SHEET_PROBLEMS, getAcSlugsFromAttempts } from '../data/dsaSheets';
 import Heatmap from './Heatmap';
 import AnalyticsSection from './AnalyticsSection';
@@ -83,6 +84,7 @@ export default function DashboardApp() {
       (p) => completedSet.has(p.id) || acSlugs.has(p.slug),
     ).length;
     const gamification = computeXpAndAchievements(attempts, streak);
+    const learningProfile = buildLearningProfile(attempts);
 
     return {
       total,
@@ -95,6 +97,7 @@ export default function DashboardApp() {
       sheetTotal: SHEET_PROBLEMS.length,
       xp: gamification.xp,
       achievements: gamification.achievements,
+      learningProfile,
     };
   }, [attempts, completedSheetIds]);
 
@@ -388,6 +391,72 @@ export default function DashboardApp() {
                   </span>
                 ))}
               </div>
+            </section>
+          )}
+
+          {activeTab === 'overview' && (
+            <section className="workspace-band">
+              <div className="band-header">
+                <span className="band-title">Learning Insights</span>
+                <span className="band-meta mono" style={{ fontSize: 11 }}>
+                  hint reliance: {stats.learningProfile.hintRelianceLabel}
+                </span>
+              </div>
+              {!stats.learningProfile.hasSufficientHistory ? (
+                <div className="empty-pane">
+                  Log at least 2 attempts to unlock evidence-based learning insights.
+                </div>
+              ) : (
+                <div style={{ padding: '12px 16px', display: 'grid', gap: 10 }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                    <span className="mono" style={{ fontSize: 11, color: '#64748b' }}>
+                      Strong:
+                    </span>
+                    {stats.learningProfile.strongTopics.length > 0 ? (
+                      stats.learningProfile.strongTopics.map((t) => (
+                        <span key={t} className="verdict-tag tag-AC">
+                          {t}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="mono" style={{ fontSize: 11, color: '#94a3b8' }}>
+                        None yet (needs ≥2 attempts &amp; ≥75 mastery)
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                    <span className="mono" style={{ fontSize: 11, color: '#64748b' }}>
+                      Revisit:
+                    </span>
+                    {stats.learningProfile.topicsToRevisit.length > 0 ? (
+                      stats.learningProfile.topicsToRevisit.map((t) => (
+                        <button
+                          key={t}
+                          type="button"
+                          className="verdict-tag tag-WA"
+                          style={{ cursor: 'pointer' }}
+                          onClick={() => jumpToSheets(t)}
+                        >
+                          {t}
+                        </button>
+                      ))
+                    ) : (
+                      <span className="mono" style={{ fontSize: 11, color: '#94a3b8' }}>
+                        No recurring weak topics detected yet
+                      </span>
+                    )}
+                  </div>
+                  {stats.learningProfile.recommendations.length > 0 && (
+                    <div style={{ display: 'grid', gap: 4 }}>
+                      {stats.learningProfile.recommendations.map((rec) => (
+                        <div key={rec.topic} className="mono" style={{ fontSize: 11, color: '#475569' }}>
+                          • <strong>{rec.topic}</strong>: {rec.reason}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </section>
           )}
 
