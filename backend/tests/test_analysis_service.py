@@ -117,6 +117,90 @@ class TestAnalysisService(unittest.TestCase):
         self.assertIsNotNone(validated.better_approach)
         self.assertEqual(validated.complexity.time_complexity, "O(log10 n)")
 
+    def test_two_sum_hash_map_contextual_hints(self):
+        code = (
+            "def twoSum(nums, target):\n"
+            "    seen = {}\n"
+            "    for i, n in enumerate(nums):\n"
+            "        if target - n in seen:\n"
+            "            return [seen[target - n], i]\n"
+            "        seen[n] = i\n"
+        )
+        service = ToodleAnalysisService(
+            provider=FakeFailingProvider(ProviderConnectionError("Ollama offline"))
+        )
+        res = service.analyze(CodeRequest(code=code, language="python", problem_title="1. Two Sum"))
+        validated = CodeAnalysisResponse(**res)
+        self.assertEqual(len(validated.hints), 3)
+        self.assertIn("hash", validated.hints[0].content.lower())
+        self.assertIn("duplicate", validated.hints[0].content.lower())
+
+    def test_valid_parentheses_stack_contextual_hints(self):
+        code = (
+            "def isValid(s):\n"
+            "    stack = []\n"
+            "    for ch in s:\n"
+            "        if ch in '([{': stack.append(ch)\n"
+            "        elif not stack: return False\n"
+            "        else: stack.pop()\n"
+            "    return not stack\n"
+        )
+        service = ToodleAnalysisService(
+            provider=FakeFailingProvider(ProviderConnectionError("Ollama offline"))
+        )
+        res = service.analyze(
+            CodeRequest(code=code, language="python", problem_title="20. Valid Parentheses")
+        )
+        validated = CodeAnalysisResponse(**res)
+        self.assertEqual(len(validated.hints), 3)
+        self.assertIn("stack", validated.hints[0].content.lower())
+
+    def test_buy_sell_stock_greedy_contextual_hints(self):
+        code = (
+            "def maxProfit(prices):\n"
+            "    minPrice = float('inf')\n"
+            "    maxProfit = 0\n"
+            "    for p in prices:\n"
+            "        minPrice = min(minPrice, p)\n"
+            "        maxProfit = max(maxProfit, p - minPrice)\n"
+            "    return maxProfit\n"
+        )
+        service = ToodleAnalysisService(
+            provider=FakeFailingProvider(ProviderConnectionError("Ollama offline"))
+        )
+        res = service.analyze(
+            CodeRequest(
+                code=code,
+                language="python",
+                problem_title="121. Best Time to Buy and Sell Stock",
+            )
+        )
+        validated = CodeAnalysisResponse(**res)
+        self.assertEqual(len(validated.hints), 3)
+        self.assertIn("running", validated.hints[0].content.lower())
+
+    def test_binary_search_contextual_hints(self):
+        code = (
+            "def search(nums, target):\n"
+            "    left, right = 0, len(nums) - 1\n"
+            "    while left <= right:\n"
+            "        mid = (left + right) // 2\n"
+            "        if nums[mid] == target: return mid\n"
+            "        elif nums[mid] < target: left = mid + 1\n"
+            "        else: right = mid - 1\n"
+            "    return -1\n"
+        )
+        service = ToodleAnalysisService(
+            provider=FakeFailingProvider(ProviderConnectionError("Ollama offline"))
+        )
+        res = service.analyze(
+            CodeRequest(code=code, language="python", problem_title="704. Binary Search")
+        )
+        validated = CodeAnalysisResponse(**res)
+        self.assertEqual(len(validated.hints), 3)
+        self.assertIn("midpoint", validated.hints[0].content.lower())
+        self.assertEqual(validated.complexity.time_complexity, "O(log n)")
+
 
 if __name__ == "__main__":
     unittest.main()

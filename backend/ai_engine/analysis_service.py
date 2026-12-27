@@ -45,7 +45,45 @@ def _extract_code_signals(code: str) -> dict[str, bool]:
             re.search(r"\b(?:for|while)\b[\s\S]{0,200}\b(?:for|while)\b", text)
         ),
         "has_hash_map": bool(
-            re.search(r"\b(?:unordered_map|HashMap|dict|Map|set|unordered_set|HashSet)\b|\{\s*\}", text)
+            re.search(
+                r"\b(?:unordered_map|HashMap|dict|Map|set|unordered_set|HashSet)\b|\{\s*\}",
+                text,
+            )
+        ),
+        "has_stack": bool(
+            re.search(r"\bstack\b|\bStack<|\bdeque\b|\.pop\s*\(\s*\)", text, re.IGNORECASE)
+        ),
+        "has_binary_search": bool(
+            re.search(r"\bmid\b", text)
+            and re.search(r"\b(?:left|lo|low|l)\b", text, re.IGNORECASE)
+            and re.search(r"\b(?:right|hi|high|r)\b", text, re.IGNORECASE)
+        ),
+        "has_two_pointers": bool(
+            re.search(r"\b(?:left|l)\b", text)
+            and re.search(r"\b(?:right|r)\b", text)
+            and re.search(r"\b(?:while|for)\b", text)
+        ),
+        "has_sliding_window": bool(
+            re.search(r"\b(?:window|left|start)\b", text, re.IGNORECASE)
+            and re.search(r"\b(?:right|end)\b", text, re.IGNORECASE)
+            and re.search(r"\b(?:max|min)\s*\(", text)
+        ),
+        "has_greedy": bool(
+            re.search(
+                r"\b(?:min_?price|minPrice|max_?profit|maxProfit|best|cur_?min|cur_?max)\b",
+                text,
+            )
+            or (
+                re.search(r"\b(?:min|max)\s*\(", text)
+                and re.search(r"\b(?:for|while)\b", text)
+            )
+        ),
+        "has_sorting": bool(
+            re.search(r"\b(?:sort|sorted|Arrays\.sort)\s*\(", text)
+        ),
+        "has_recursion": bool(
+            re.search(r"\bdef\s+(\w+)\s*\([^)]*\):[\s\S]{0,400}\b\1\s*\(", text)
+            or re.search(r"\b(\w+)\s*\([^)]*\)\s*\{[\s\S]{0,400}\b\1\s*\(", text)
         ),
     }
 
@@ -145,6 +183,131 @@ def _build_contextual_static_hints(
             ),
         }
         return hints, better_approach, complexity
+
+    if signals["has_binary_search"]:
+        hints = [
+            {
+                "level": "gentle",
+                "content": (
+                    f"For '{title}', your code tracks search bounds and a midpoint. "
+                    "Verify whether the loop condition should be `<` or `<=`."
+                ),
+            },
+            {
+                "level": "guided",
+                "content": (
+                    "Check how `left`/`right` update around `mid` so the search interval "
+                    "strictly shrinks on every iteration and always terminates."
+                ),
+            },
+            {
+                "level": "specific",
+                "content": (
+                    "No suspicious faulty region was flagged by static analysis. "
+                    "Confirm midpoint calculation avoids overflow in fixed-width int languages "
+                    "and test single-element and target-not-found cases."
+                ),
+            },
+        ]
+        complexity = {
+            "time_complexity": "O(log n)",
+            "space_complexity": "O(1)",
+            "explanation": "Estimated from binary-search midpoint halving pattern; not executed.",
+        }
+        return hints, None, complexity
+
+    if signals["has_stack"]:
+        hints = [
+            {
+                "level": "gentle",
+                "content": (
+                    f"For '{title}', your code uses a stack-like structure. "
+                    "Verify both empty-stack pops and leftover items after traversal."
+                ),
+            },
+            {
+                "level": "guided",
+                "content": (
+                    "When matching opening and closing tokens, check that the popped item "
+                    "matches the exact expected pair and that the stack is empty at the end."
+                ),
+            },
+            {
+                "level": "specific",
+                "content": (
+                    "No suspicious faulty region was flagged by static analysis. "
+                    "Trace inputs that start with a closing symbol or contain unclosed openers."
+                ),
+            },
+        ]
+        complexity = {
+            "time_complexity": "O(n)",
+            "space_complexity": "O(n)",
+            "explanation": "Estimated from single-pass stack usage; not executed.",
+        }
+        return hints, None, complexity
+
+    if signals["has_hash_map"] and not signals["has_nested_loop"]:
+        hints = [
+            {
+                "level": "gentle",
+                "content": (
+                    f"For '{title}', your code uses a hash-based lookup structure. "
+                    "Check whether duplicate values or self-pairing can affect lookup order."
+                ),
+            },
+            {
+                "level": "guided",
+                "content": (
+                    "Verify whether you check for the needed complement/key before inserting "
+                    "the current element, so indices are not accidentally reused."
+                ),
+            },
+            {
+                "level": "specific",
+                "content": (
+                    "No suspicious faulty region was flagged by static analysis. "
+                    "Trace a case with duplicate values and a case with no matching pair."
+                ),
+            },
+        ]
+        complexity = {
+            "time_complexity": "O(n) (average)",
+            "space_complexity": "O(n)",
+            "explanation": "Estimated from hash map/set lookup usage; not executed.",
+        }
+        return hints, None, complexity
+
+    if signals["has_greedy"]:
+        hints = [
+            {
+                "level": "gentle",
+                "content": (
+                    f"For '{title}', your code tracks a running best/extremum in a loop. "
+                    "Verify the order of updating the running minimum/maximum vs. the answer."
+                ),
+            },
+            {
+                "level": "guided",
+                "content": (
+                    "Confirm that the greedy invariant holds for strictly decreasing or "
+                    "flat inputs where no valid improvement exists."
+                ),
+            },
+            {
+                "level": "specific",
+                "content": (
+                    "No suspicious faulty region was flagged by static analysis. "
+                    "Trace a single-element input and a strictly decreasing sequence."
+                ),
+            },
+        ]
+        complexity = {
+            "time_complexity": "O(n)",
+            "space_complexity": "O(1)",
+            "explanation": "Estimated from single-pass greedy tracking; not executed.",
+        }
+        return hints, None, complexity
 
     if signals["has_nested_loop"] and not signals["has_hash_map"]:
         hints = [
