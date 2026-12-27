@@ -28,6 +28,7 @@ import PetSelector from '../components/PetSelector';
 import SweCursor from '../components/SweCursor';
 import AcademyHero from '../components/AcademyHero';
 import AcademyMap from '../components/AcademyMap';
+import AuthSyncPanel from '../components/AuthSyncPanel';
 import './academy.css';
 import { SHEET_PROBLEMS, getAcSlugsFromAttempts } from '../data/dsaSheets';
 import Heatmap from './Heatmap';
@@ -509,7 +510,14 @@ export default function DashboardApp() {
           )}
 
           {activeTab === 'overview' && (
-            <PetSelector prefs={petPrefs} onChange={handlePetPrefsChange} />
+            <>
+              <PetSelector prefs={petPrefs} onChange={handlePetPrefsChange} />
+              <AuthSyncPanel
+                attempts={attempts}
+                completedSheetIds={completedSheetIds}
+                petPrefs={petPrefs}
+              />
+            </>
           )}
 
           {activeTab === 'inspector' && (
