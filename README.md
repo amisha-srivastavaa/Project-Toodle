@@ -17,7 +17,7 @@ Competitive programming learners often get stuck, jump straight to an editorial 
 ## Toodle's Solution
 
 1. **Capture** — Extracts code from LeetCode's Monaco editor plus problem title, description, examples, constraints, and language.
-2. **Analyze** — Runs deterministic regex-based static analysis (C++, Python, Java) and queries the configured AI provider (`ollama` or `mock`).
+2. **Analyze** — Runs deterministic static analysis (C++, Python, Java), Python stdlib AST analysis, comment-stripped structural/lexical analysis (C++, Java, JavaScript), and queries the configured AI provider (`ollama` or `mock`).
 3. **Protect** — Validates AI output through a deterministic solution-leak guardrail before displaying hints.
 4. **Guide** — Presents a 4-level progressive hint stepper (`01 CLARIFY`, `02 CONCEPT`, `03 FAULTY_REGION`, `04 APPROACH`).
 5. **Retain** — Logs attempts locally, creates flashcards when issues are found, and tracks topic mastery and DSA sheet progress in the Dashboard.
@@ -41,10 +41,10 @@ Competitive programming learners often get stuck, jump straight to an editorial 
 | Charts & Icons | Recharts, Lucide React |
 | Storage | `chrome.storage.local` (with `localStorage` fallback) |
 | Backend | Python 3.13, FastAPI, Uvicorn, Pydantic v2 |
-| Static Analysis | Python `re` heuristic analyzer (C++, Python, Java) |
+| Static & Structural Analysis | Python stdlib `ast` (Python), comment-stripped structural/lexical analyzer (C++, Java, JavaScript), regex heuristics |
 | Local AI | Ollama HTTP API (`/api/chat`) via stdlib `urllib.request` |
 | Guardrail | Deterministic regex/density validator (`solution_guardrail.py`) |
-| Tests | Python stdlib `unittest` (52 backend tests) |
+| Tests | Python stdlib `unittest` (81 backend tests) |
 
 ## Screenshots
 
@@ -72,19 +72,25 @@ Toodle-Extension/
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   ├── API.md
-│   └── DEVELOPMENT.md
+│   ├── DEVELOPMENT.md
+│   ├── SECURITY.md
+│   ├── TESTING.md
+│   ├── RELEASE_CHECKLIST.md
+│   └── screenshots/
 ├── backend/
-│   ├── main.py                      # FastAPI app, logging, /health, /analyze
+│   ├── main.py                      # FastAPI app, logging, CORS, /health, /analyze
 │   ├── config.py                    # Environment-based Settings
 │   ├── analysis_schema.py           # Pydantic request/response contracts
 │   ├── requirements.txt             # fastapi, uvicorn, pydantic
 │   ├── ai_engine/
-│   │   ├── analysis_service.py      # Orchestrates static + provider + guardrail
+│   │   ├── analysis_service.py      # Orchestrates static + AST/multilang + provider + guardrail
+│   │   ├── ast_analyzer.py          # Python stdlib AST structural analyzer
+│   │   ├── multilang_analyzer.py    # C++/Java/JS lexical/structural analyzer
 │   │   ├── provider.py              # AnalysisProvider, MockAIProvider, OllamaProvider
 │   │   ├── prompt_builder.py        # SYSTEM_PROMPT + JSON output contract
 │   │   ├── static_analyzer.py       # Regex checks for C++, Python, Java
 │   │   └── solution_guardrail.py    # Deterministic solution-leak detector
-│   └── tests/                       # 52 stdlib unittest tests
+│   └── tests/                       # 81 stdlib unittest tests
 └── extension/
     ├── package.json
     ├── vite.config.ts               # Multi-page build: popup + dashboard
@@ -196,10 +202,11 @@ See [docs/API.md](docs/API.md) for full schemas, examples, and error responses.
 | `OLLAMA_MODEL` | `""` (empty) | Installed Ollama model name (no model is assumed). |
 | `OLLAMA_TIMEOUT_SECONDS` | `30.0` | Timeout in seconds for Ollama chat requests. |
 | `TOODLE_LOG_LEVEL` | `INFO` | Standard Python logging level. |
+| `TOODLE_ALLOWED_ORIGINS` | `https://leetcode.com,http://127.0.0.1:5173,http://localhost:5173` | Allowed CORS origins (`chrome-extension://*` is also allowed by regex). |
 
 ## Testing Instructions
 
-- **Backend unit tests** (52 tests, stdlib `unittest`):
+- **Backend unit tests** (81 tests, stdlib `unittest`):
   ```powershell
   Push-Location backend
   .\venv\Scripts\python.exe -m unittest discover -s tests -v
@@ -212,6 +219,8 @@ See [docs/API.md](docs/API.md) for full schemas, examples, and error responses.
   npm run build
   Pop-Location
   ```
+
+See [docs/TESTING.md](docs/TESTING.md) for the complete manual Chrome QA checklist, [docs/SECURITY.md](docs/SECURITY.md) for security and privacy details, and [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) for pre-release status.
 
 ## Current Limitations
 

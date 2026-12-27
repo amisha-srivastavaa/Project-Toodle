@@ -15,6 +15,14 @@ def _get_float_env(name: str, default: float) -> float:
         return default
 
 
+def _get_list_env(name: str, default: tuple[str, ...]) -> tuple[str, ...]:
+    raw = os.getenv(name)
+    if raw is None or not raw.strip():
+        return default
+    items = tuple(part.strip() for part in raw.split(",") if part.strip())
+    return items or default
+
+
 @dataclass(frozen=True)
 class Settings:
     ai_provider: str
@@ -22,6 +30,7 @@ class Settings:
     ollama_model: str
     ollama_timeout_seconds: float
     log_level: str
+    allowed_origins: tuple[str, ...]
 
 
 def load_settings() -> Settings:
@@ -33,6 +42,10 @@ def load_settings() -> Settings:
         ollama_model=os.getenv("OLLAMA_MODEL", "").strip(),
         ollama_timeout_seconds=_get_float_env("OLLAMA_TIMEOUT_SECONDS", 30.0),
         log_level=os.getenv("TOODLE_LOG_LEVEL", "INFO").strip().upper() or "INFO",
+        allowed_origins=_get_list_env(
+            "TOODLE_ALLOWED_ORIGINS",
+            ("https://leetcode.com", "http://127.0.0.1:5173", "http://localhost:5173"),
+        ),
     )
 
 
