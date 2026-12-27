@@ -55,7 +55,7 @@ _CODE_LINE_RE = re.compile(
     r"def\s+\w+|class\s+\w+|for\s*[\(\w]|while\s*[\(\w]|if\s*[\(\w]|"
     r"elif\s+|else\s*:|return\b|let\s+|const\s+|var\s+|int\s+\w+|"
     r"vector<|unordered_map<|HashMap<|public\s+|private\s+|"
-    r"\w+\s*=\s*[^=]|[\w\]]+\s*\+=|\}\s*$|\{\s*$"
+    r"[\w\[\]]+\s*=\s*[^=]|[\w\]]+\s*\+=|\}\s*$|\{\s*$"
     r")"
 )
 
