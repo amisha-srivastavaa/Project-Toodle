@@ -1,250 +1,232 @@
-# TOODLE
-### An AI-Powered Coding Mentor for Independent Problem Solving
+# Toodle — Your AI-Powered DSA Learning Companion
 
-TOODLE is a browser extension for competitive programming platforms that helps developers improve their problem-solving skills through progressive hints, verdict-aware debugging, spaced repetition, and personalized learning paths.
-
-Instead of providing complete solutions, TOODLE guides learners toward discovering the answer themselves.
+TOODLE is a local-first Chrome Extension (Manifest V3) and FastAPI backend for LeetCode that helps learners build independent problem-solving skills through progressive hints, heuristic static analysis, solution-leak guardrails, spaced-repetition flashcards, and a local analytics dashboard.
 
 > The goal is not to solve today's problem for you, but to help you solve the next one independently.
 
+---
+
+## Project Overview
+
+Toodle integrates directly into LeetCode problem pages, extracts your code from the Monaco editor along with problem context, sends it to a local FastAPI backend, and renders a 4-level progressive hint panel alongside detected issues and review cards. All attempt history and spaced-repetition state are stored locally in `chrome.storage.local` (with a `localStorage` fallback).
+
 ## Problem Statement
 
-Competitive programming learners often follow a repetitive cycle:
+Competitive programming learners often get stuck, jump straight to an editorial or chatbot for the full solution, understand the explanation passively, and struggle again on the next similar problem. Toodle turns failed or in-progress attempts into structured learning opportunities without handing out copy-pasteable implementations.
 
-1. Get stuck on a problem.
-2. Open an editorial or ask an AI chatbot for the solution.
-3. Understand the explanation without independently deriving the approach.
-4. Move to another problem without retaining the underlying pattern.
-5. Encounter the same difficulty again when solving a similar problem.
+## Toodle's Solution
 
-Traditional AI coding assistants prioritize delivering answers quickly, which can make it difficult for learners to develop independent problem-solving skills.
+1. **Capture** — Extracts code from LeetCode's Monaco editor plus problem title, description, examples, constraints, and language.
+2. **Analyze** — Runs deterministic regex-based static analysis (C++, Python, Java) and queries the configured AI provider (`ollama` or `mock`).
+3. **Protect** — Validates AI output through a deterministic solution-leak guardrail before displaying hints.
+4. **Guide** — Presents a 4-level progressive hint stepper (`01 CLARIFY`, `02 CONCEPT`, `03 FAULTY_REGION`, `04 APPROACH`).
+5. **Retain** — Logs attempts locally, creates flashcards when issues are found, and tracks topic mastery and DSA sheet progress in the Dashboard.
 
-For students preparing for technical interviews and placements, the challenge is not simply understanding a solution. It is learning how to derive one independently.
+## Key Features
 
-**TOODLE addresses this gap by turning failed attempts into structured learning opportunities.**
-
-## Solution Overview
-
-TOODLE acts as a personal coding mentor integrated into the competitive programming workflow. It analyzes problem context, code snapshots, and submission verdicts to provide targeted guidance without generating complete solutions.
-
-### How It Works
-
-#### 1. Attempt and Verdict Capture
-
-The extension captures relevant problem context, code snapshots, and submission verdicts, including Wrong Answer (WA), Time Limit Exceeded (TLE), and Runtime Error (RE).
-
-#### 2. Progressive Hint System
-
-A mentor powered by Meta models through the Meta Model API guides learners through four levels of assistance.
-
-| Level | Guidance | Objective |
-|---|---|---|
-| 1 | Clarifying question | Improve understanding of the problem |
-| 2 | Conceptual hint | Identify relevant concepts or patterns |
-| 3 | Faulty-region pointer | Narrow down potentially incorrect code or reasoning |
-| 4 | Approach outline | Explain the structure of a possible approach without providing implementation code |
-
-Hints become progressively more specific while preserving the learner's responsibility to implement the solution.
-
-#### 3. Solution-Leak Prevention
-
-Every generated hint passes through a solution-leak guardrail combining pattern-based checks and model-based evaluation.
-
-If a response violates the system's constraints, it is rejected and regenerated or replaced with a safer hint.
-
-#### 4. Failure-Driven Revision
-
-When a learner remains stuck after multiple attempts, TOODLE introduces spaced-repetition flashcards covering relevant concepts. The learner reviews the material and returns to retry the original problem.
-
-#### 5. Problem-Solving Approach Analysis
-
-Tree-sitter extracts structural features from code. A model uses these features alongside relevant problem context to classify the learner's approach, including brute force, two pointers, and dynamic programming.
-
-These classifications contribute to topic-wise mastery scores and a personalized learning path.
-
-## Core Features
-
-- **Progressive AI Hints:** Receive increasingly specific guidance without being handed the complete solution.
-- **Verdict-Aware Debugging:** Use WA, TLE, and RE feedback to narrow down potential mistakes.
-- **Solution-Leak Guardrail:** Evaluate generated hints before displaying them.
-- **Spaced-Repetition Flashcards:** Revise concepts associated with repeated difficulties.
-- **Approach Classification:** Identify problem-solving techniques using structural code features and model-assisted analysis.
-- **Personalized Learning Path:** Track topic-wise mastery and identify areas that require additional practice.
-- **Extensible Platform Integration:** Support LeetCode initially, followed by Codeforces through a shared adapter interface.
-
-## System Architecture
-
-```mermaid
-flowchart TD
-    A[LeetCode Problem Page] --> B[Browser Extension]
-    B --> C[Attempt and Verdict Capture]
-    C --> D[Problem and Code Context]
-    D --> E[Meta Model API]
-    E --> F[Progressive Hint Generator]
-    F --> G[Solution-Leak Guardrail]
-    G -->|Accepted| H[Hint Display]
-    G -->|Rejected| I[Regeneration or Safe Fallback]
-    I --> G
-
-    C --> J[Tree-sitter Feature Extraction]
-    J --> K[Approach Classification]
-    K --> L[Topic Mastery Profile]
-    L --> M[Learning Dashboard]
-
-    H --> N{Learner Still Stuck?}
-    N -->|Yes| O[Spaced-Repetition Flashcards]
-    O --> P[Retry Problem]
-    P --> C
-    N -->|No| Q[Independent Solution]
-```
+- **Chrome Extension (MV3)** with LeetCode floating mentor panel (`TOODLE // ANALYSE`).
+- **Local FastAPI Backend** with Pydantic v2 request/response validation and structured logging.
+- **Zero-Budget AI Architecture**: Local **Ollama** provider (`/api/chat`) via Python stdlib `urllib`—no paid API keys required.
+- **Transparent Static-Only Fallback**: If Ollama is unavailable or times out, static-analysis findings are still returned with clear limitations.
+- **Solution-Leak Guardrail**: Deterministic detector and surgical field replacement for complete implementations, large executable code blocks, and cross-hint fragments.
+- **Mock Testing Mode**: Explicit `mock` provider tagged as testing output (never presented as genuine AI).
+- **Popup Status Monitor**: Separates **Backend** status (`Online` / `Offline`) from **AI Provider** status (`Ollama` / `Mock` / `Offline` / `Unknown`).
+- **Learning Dashboard**: 26-week contribution heatmap, verdict distribution, independence trend, topic mastery (Bar/Radar), keyboard-navigable Mistake Inspector, spaced-repetition Flashcard Deck, curated DSA Sheets (Blind 75, NeetCode 150, Striver SDE), and `ToodleBot` pixel-cat companion.
 
 ## Technology Stack
 
-| Component | Technology |
+| Layer | Technology |
 |---|---|
-| Browser integration | Browser Extension APIs |
-| AI mentoring | Meta models via Meta Model API |
-| Hint validation | Pattern-based checks and model-based judging |
-| Code analysis | Tree-sitter |
-| Approach classification | Model-assisted technique labeling |
-| Revision system | Spaced-repetition flashcards |
-| Progress tracking | Topic mastery scores |
-| User interface | Browser extension interface and learning dashboard |
-| Platform integration | Shared adapter interface for LeetCode and Codeforces |
+| Extension | Chrome Extension Manifest V3, React 19, TypeScript, Vite 8 |
+| Charts & Icons | Recharts, Lucide React |
+| Storage | `chrome.storage.local` (with `localStorage` fallback) |
+| Backend | Python 3.13, FastAPI, Uvicorn, Pydantic v2 |
+| Static Analysis | Python `re` heuristic analyzer (C++, Python, Java) |
+| Local AI | Ollama HTTP API (`/api/chat`) via stdlib `urllib.request` |
+| Guardrail | Deterministic regex/density validator (`solution_guardrail.py`) |
+| Tests | Python stdlib `unittest` (52 backend tests) |
 
-The stack represents the planned architecture. Implementation details and dependencies will be updated as development progresses.
+## Screenshots
 
-## Development Roadmap
+No screenshots are currently committed in `docs/screenshots/`. To add them, capture and place the following files in `docs/screenshots/`:
 
-The initial objective is to deliver a complete, working LeetCode experience that users can install and use on real problems.
+- `docs/screenshots/leetcode-panel.png` — Toodle floating analysis panel on a LeetCode problem page.
+- `docs/screenshots/extension-popup.png` — Chrome extension popup showing Backend and AI Provider status.
+- `docs/screenshots/dashboard.png` — Toodle Learning Dashboard (heatmap, analytics, or Mistake Inspector).
 
-### Days 1–3: Attempt Capture and AI Mentor
+## System Architecture
 
-- Establish the browser extension foundation.
-- Capture problem context, code snapshots, and submission verdicts.
-- Integrate Meta models through the Meta Model API.
-- Implement the four-level hint system.
-- Introduce solution-leak validation and safe fallback behavior.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full architecture breakdown and Mermaid diagram.
 
-### Days 4–6: Verdict-Aware Learning Loop
+## Project Folder Structure
 
-- Implement feedback for Wrong Answer, Time Limit Exceeded, and Runtime Error verdicts.
-- Identify potentially faulty code regions without rewriting the learner's code.
-- Introduce concept-specific spaced-repetition flashcards.
-- Implement the revision and retry workflow.
+```text
+Toodle-Extension/
+├── README.md
+├── docs/
+│   ├── ARCHITECTURE.md
+│   ├── API.md
+│   └── DEVELOPMENT.md
+├── backend/
+│   ├── main.py                      # FastAPI app, logging, /health, /analyze
+│   ├── config.py                    # Environment-based Settings
+│   ├── analysis_schema.py           # Pydantic request/response contracts
+│   ├── requirements.txt             # fastapi, uvicorn, pydantic
+│   ├── ai_engine/
+│   │   ├── analysis_service.py      # Orchestrates static + provider + guardrail
+│   │   ├── provider.py              # AnalysisProvider, MockAIProvider, OllamaProvider
+│   │   ├── prompt_builder.py        # SYSTEM_PROMPT + JSON output contract
+│   │   ├── static_analyzer.py       # Regex checks for C++, Python, Java
+│   │   └── solution_guardrail.py    # Deterministic solution-leak detector
+│   └── tests/                       # 52 stdlib unittest tests
+└── extension/
+    ├── package.json
+    ├── vite.config.ts               # Multi-page build: popup + dashboard
+    ├── index.html                   # Popup entry
+    ├── dashboard.html               # Dashboard entry
+    ├── public/
+    │   ├── manifest.json            # Chrome MV3 manifest
+    │   ├── content.js               # LeetCode scraper, API client, mentor panel
+    │   └── page-bridge.js           # Reads Monaco editor model
+    └── src/
+        ├── App.tsx                  # Extension popup + /health + provider status
+        ├── dashboard/               # DashboardApp, Heatmap, Analytics, MistakeLog, FlashcardDeck, SheetsView, ToodleBot
+        ├── data/dsaSheets.ts        # Blind 75, NeetCode 150, Striver SDE catalog
+        ├── storage/                 # attemptsStorage, sheetsStorage, mockData
+        ├── styles/tokens.css        # Shared design tokens
+        └── types/attempt.ts         # Attempt & analytics TypeScript types
+```
 
-### Days 7–8: Approach Analysis and Personalization
+## Prerequisites
 
-- Extract structural code features using Tree-sitter.
-- Classify approaches such as brute force, two pointers, and dynamic programming.
-- Calculate and update topic-wise mastery scores.
-- Develop a lightweight personalized learning dashboard.
+- **Windows PowerShell** (commands below use PowerShell syntax)
+- **Node.js** (tested with `v24.14.0`) and **npm**
+- **Python 3.13** (existing virtual environment at `backend/venv`)
+- **Google Chrome** (for loading the unpacked MV3 extension)
+- **Ollama** *(optional)* — required only for live local AI analysis
 
-### Days 9–10: Evaluation and Release
+## Installation Instructions
 
-- Evaluate the mentor using 30 realistic stuck-user scenarios.
-- Measure solution-leak rate and hint quality.
-- Test the extension on real LeetCode problems.
-- Record a demonstration video.
-- Publish the repository and setup documentation.
+1. Clone the repository:
+   ```powershell
+   git clone <repository-url>
+   cd Toodle-Extension
+   ```
+2. Install extension dependencies:
+   ```powershell
+   Push-Location extension
+   npm install
+   Pop-Location
+   ```
+3. Backend dependencies are listed in `backend/requirements.txt` (`fastapi`, `uvicorn`, `pydantic`). If creating a fresh virtual environment:
+   ```powershell
+   Push-Location backend
+   python -m venv venv
+   .\venv\Scripts\pip.exe install -r requirements.txt
+   Pop-Location
+   ```
 
-### Initial Release Criteria
+## Backend Setup and Startup
 
-The first milestone is complete when the extension supports a working end-to-end LeetCode workflow, including attempt capture, progressive hints, solution-leak checks, verdict-aware guidance, and the relevant learning features.
+Run from `backend/`:
 
-## Evaluation Strategy
+```powershell
+# Optional: use mock mode for testing without Ollama
+$env:TOODLE_AI_PROVIDER = "mock"
 
-TOODLE will be evaluated on both the quality of its guidance and its ability to preserve the learning experience.
+# Start FastAPI server
+.\venv\Scripts\uvicorn.exe main:app --host 127.0.0.1 --port 8000
+```
 
-| Metric | Purpose |
-|---|---|
-| Solution-leak rate | Measure how frequently hints reveal prohibited solution content |
-| Hint quality | Evaluate relevance, correctness, clarity, and usefulness |
-| Verdict awareness | Check whether guidance responds appropriately to WA, TLE, and RE |
-| Retry success | Measure whether learners make progress after receiving hints |
-| Independent solving | Evaluate performance on related problems without assistance |
+To use local Ollama instead:
+```powershell
+$env:TOODLE_AI_PROVIDER = "ollama"
+$env:OLLAMA_BASE_URL = "http://127.0.0.1:11434"
+$env:OLLAMA_MODEL = "<your-installed-model>"
+$env:OLLAMA_TIMEOUT_SECONDS = "30"
+.\venv\Scripts\uvicorn.exe main:app --host 127.0.0.1 --port 8000
+```
 
-The initial evaluation will use 30 stuck-user scenarios covering different problem types, failure modes, and hint levels.
+## Frontend / Extension Build Instructions
 
-Results will be reported using actual evaluation data. The initial test set is intended to identify weaknesses and guide improvements; it is not a guarantee that all solution leaks have been eliminated.
+```powershell
+Push-Location extension
+npm run lint
+npm run build
+Pop-Location
+```
 
-## Learning-First Design Principles
+The production build is written to `extension/dist/`.
 
-TOODLE is built around a simple principle: AI should support the learning process rather than replace it.
+## Chrome Extension Installation
 
-- Avoid providing complete, copy-pasteable solutions.
-- Increase hint specificity gradually.
-- Use submission feedback to guide debugging.
-- Reject unsafe hints and provide safer alternatives.
-- Encourage concept revision and independent retries.
-- Evaluate the system for both learning value and solution leakage.
+1. Open `chrome://extensions` in Chrome.
+2. Enable **Developer mode** (top right).
+3. Click **Load unpacked**.
+4. Select `extension/dist/`.
 
-Automated guardrails cannot guarantee zero leakage. Continued testing, evaluation, and refinement are essential parts of the system.
+## How to Use Toodle on LeetCode
 
-## Future Roadmap
+1. Start the FastAPI backend on `http://127.0.0.1:8000`.
+2. Open the TOODLE popup and click **CHECK BACKEND** to confirm **Backend: Online** and check **AI Provider** status.
+3. Open a problem on `https://leetcode.com/problems/...`.
+4. Click **TOODLE // ANALYSE** in the bottom-right corner.
+5. Expand hints progressively (`01 CLARIFY` → `04 APPROACH`), review detected issues and flashcards, and click **View in Dashboard** to track progress.
 
-Following the initial LeetCode release, planned extensions include:
+## API Endpoints
 
-- Codeforces support through the shared platform adapter.
-- Personalized study plans based on topic mastery.
-- Practice reminders and revision scheduling.
-- Weekly learning and progress reports.
-- Improved mastery estimation using long-term performance.
-- Expanded evaluation of hint quality and independent problem-solving outcomes.
+- `GET /` — Basic backend welcome message.
+- `GET /health` — Backend health and live AI provider status (`ollama`, `mock`, or `offline`).
+- `POST /analyze` — Accepts `CodeRequest`, returns `CodeAnalysisResponse`.
 
-## Getting Started
+See [docs/API.md](docs/API.md) for full schemas, examples, and error responses.
 
-TOODLE is being developed toward its first public release. Installation instructions will be provided once the working build and repository structure are finalized.
+## Configuration and Environment Variables
 
-The intended setup workflow is:
+| Variable | Default | Purpose |
+|---|---|---|
+| `TOODLE_AI_PROVIDER` | `ollama` | Selects AI provider (`ollama` or `mock`). |
+| `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | Local Ollama server base URL. |
+| `OLLAMA_MODEL` | `""` (empty) | Installed Ollama model name (no model is assumed). |
+| `OLLAMA_TIMEOUT_SECONDS` | `30.0` | Timeout in seconds for Ollama chat requests. |
+| `TOODLE_LOG_LEVEL` | `INFO` | Standard Python logging level. |
 
-1. Clone the repository.
-2. Install the project dependencies.
-3. Configure the required Meta Model API credentials.
-4. Build the browser extension.
-5. Load the generated extension into a supported browser.
-6. Open a supported LeetCode problem and begin practicing.
+## Testing Instructions
 
-Exact commands, browser compatibility, extension permissions, and configuration requirements will be documented with the initial release.
+- **Backend unit tests** (52 tests, stdlib `unittest`):
+  ```powershell
+  Push-Location backend
+  .\venv\Scripts\python.exe -m unittest discover -s tests -v
+  Pop-Location
+  ```
+- **Frontend lint & build**:
+  ```powershell
+  Push-Location extension
+  npm run lint
+  npm run build
+  Pop-Location
+  ```
 
-**Security consideration:** API credentials must be handled securely and must not be exposed as publicly accessible secrets in a distributed browser extension.
+## Current Limitations
 
-## Intended Audience
+- **Local Ollama**: Not assumed to be installed; when Ollama is unreachable or `OLLAMA_MODEL` is unset, `/analyze` returns a transparent **static-only fallback** instead of AI feedback.
+- **Mock Mode**: `TOODLE_AI_PROVIDER=mock` returns deterministic placeholder output tagged with `isMock: true`; it does not perform real code analysis.
+- **Static Analysis Scope**: Regex-based checks currently cover C++, Python, and Java only. Static analysis **does not execute code** and **cannot prove correctness**.
+- **Solution-Leak Guardrail**: Deterministic heuristics reduce leaks but cannot semantically guarantee that zero prose-based leaks occur.
+- **Platform Support**: Currently supports LeetCode only.
+- **Manual Verification**: Live browser testing on LeetCode and live Ollama inference require manual verification in your local environment.
 
-TOODLE is designed for:
+## Future Enhancements
 
-- Students preparing for software engineering placements.
-- Competitive programmers who rely heavily on editorials.
-- Beginners learning data structures and algorithms.
-- Developers who want AI assistance without sacrificing independent problem-solving practice.
-
-## Motivation
-
-TOODLE is inspired by a challenge I have experienced firsthand as a second-year Computer Science student preparing for placements.
-
-It is easy to understand an explanation and mistake that understanding for the ability to solve a problem independently. AI tools make solutions easier to access, but developing problem-solving skills still requires practice, experimentation, and recognizing patterns independently.
-
-TOODLE aims to make AI a more effective learning companion by turning failed submissions into actionable feedback, repeated difficulties into targeted revision, and practice history into a personalized learning path.
-
-The objective is not simply to help learners solve more problems, but to help them become more capable of solving problems on their own.
+- Codeforces platform adapter.
+- Tree-sitter structural feature extraction for richer approach classification.
+- Automated evaluation harness for stuck-user scenarios and solution-leak rate.
+- Live end-to-end integration tests with a running local Ollama instance.
 
 ## Contributing
 
-Contributions, feedback, and suggestions are welcome, particularly in the following areas:
-
-- Browser extension development.
-- AI evaluation and hint safety.
-- Static analysis and Tree-sitter integration.
-- Data structures and algorithms education.
-- Spaced repetition and personalized learning.
-- Accessibility and user experience.
-
-Contribution guidelines will be added alongside the initial public release.
+See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for local setup, testing, and debugging instructions. Keep changes minimal, preserve existing API contracts, never log submitted source code or secrets, and run backend tests plus `npm run lint` and `npm run build` before submitting changes.
 
 ## License
 
-A license will be selected before public distribution. Until then, please refer to the repository for applicable usage and distribution terms.
-
----
-
-**TOODLE — Learn to solve, not just submit.**
+License has not yet been selected.
