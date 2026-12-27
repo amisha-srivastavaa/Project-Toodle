@@ -88,14 +88,33 @@ def inspect_text(text: str, field_name: str) -> list[GuardrailViolation]:
 
     violations: list[GuardrailViolation] = []
 
-    # 1. Large fenced code block (>= 5 non-empty lines)
-    for match in _FENCED_BLOCK_RE.finditer(text):
-        block = match.group(1)
-        if _count_nonempty_lines(block) >= 5:
+    # 1. Fenced code blocks: require executable signals or high code density
+    #    so pure conceptual pseudocode / step lists are not falsely flagged.
+    fenced_blocks = [m.group(1) for m in _FENCED_BLOCK_RE.finditer(text)]
+    for block in fenced_blocks:
+        has_exec = bool(_CONTROL_FLOW_RE.search(block) or _RETURN_RE.search(block) or _FUNC_DEF_RE.search(block))
+        block_code_lines = _code_like_lines(block)
+        if _count_nonempty_lines(block) >= 5 and (has_exec or len(block_code_lines) >= 5):
             violations.append(
                 GuardrailViolation(
                     field=field_name,
                     reason="Large executable code block detected.",
+                )
+            )
+            return violations
+
+    # 1b. Multiple small fenced blocks in one field that collectively reveal a solution
+    if len(fenced_blocks) >= 2:
+        combined_blocks = "\n".join(fenced_blocks)
+        if (
+            len(_code_like_lines(combined_blocks)) >= 5
+            and _CONTROL_FLOW_RE.search(combined_blocks)
+            and _RETURN_RE.search(combined_blocks)
+        ):
+            violations.append(
+                GuardrailViolation(
+                    field=field_name,
+                    reason="Multiple code blocks collectively reveal a complete implementation.",
                 )
             )
             return violations
@@ -222,6 +241,57 @@ def apply_guardrail(result: dict[str, Any]) -> tuple[dict[str, Any], GuardrailRe
                     violations.extend(ba_violations)
                     ba_copy[sub_field] = SAFE_APPROACH_FALLBACK
         sanitized["better_approach"] = ba_copy
+
+    # Inspect complexity.explanation
+    complexity = sanitized.get("complexity")
+    if isinstance(complexity, dict) and isinstance(complexity.get("explanation"), str):
+        cx_violations = inspect_text(complexity["explanation"], "complexity.explanation")
+        if cx_violations:
+            violations.extend(cx_violations)
+            cx_copy = dict(complexity)
+            cx_copy["explanation"] = SAFE_APPROACH_FALLBACK
+            sanitized["complexity"] = cx_copy
+
+    # Inspect issues[].explanation / suggestion
+    issues = sanitized.get("issues")
+    if isinstance(issues, list):
+        new_issues = []
+        for idx, issue in enumerate(issues):
+            if not isinstance(issue, dict):
+                continue
+            issue_copy = dict(issue)
+            for sub_field in ("explanation", "suggestion"):
+                val = issue_copy.get(sub_field)
+                if isinstance(val, str):
+                    i_violations = inspect_text(val, f"issues[{idx}].{sub_field}")
+                    if i_violations:
+                        violations.extend(i_violations)
+                        issue_copy[sub_field] = (
+                            "Detailed feedback withheld to avoid revealing a complete solution. "
+                            "Review this region and trace a small test case."
+                        )
+            new_issues.append(issue_copy)
+        sanitized["issues"] = new_issues
+
+    # Inspect recommendations[].reason / suggested_focus
+    recs = sanitized.get("recommendations")
+    if isinstance(recs, list):
+        new_recs = []
+        for idx, rec in enumerate(recs):
+            if not isinstance(rec, dict):
+                continue
+            rec_copy = dict(rec)
+            for sub_field in ("reason", "suggested_focus"):
+                val = rec_copy.get(sub_field)
+                if isinstance(val, str):
+                    r_violations = inspect_text(val, f"recommendations[{idx}].{sub_field}")
+                    if r_violations:
+                        violations.extend(r_violations)
+                        rec_copy[sub_field] = (
+                            "Practice this topic independently without referencing full implementations."
+                        )
+            new_recs.append(rec_copy)
+        sanitized["recommendations"] = new_recs
 
     if violations:
         logger.warning(

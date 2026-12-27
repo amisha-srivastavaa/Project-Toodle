@@ -177,6 +177,53 @@ class TestSolutionGuardrail(unittest.TestCase):
         self.assertEqual(sanitized["hints"], resp["hints"])
         self.assertEqual(sanitized["summary"], resp["summary"])
 
+    def test_complexity_explanation_allowed(self):
+        text = "Time complexity is O(n) because each element is visited at most twice; space is O(n)."
+        self.assertEqual(inspect_text(text, "complexity.explanation"), [])
+
+    def test_multiple_fenced_blocks_in_one_field_detected(self):
+        text = (
+            "First initialize:\n```python\nseen = {}\nres = []\n```\n"
+            "Then loop:\n```python\nfor i, n in enumerate(nums):\n    if target - n in seen:\n        return [seen[target - n], i]\n```"
+        )
+        violations = inspect_text(text, "hints[2]")
+        self.assertTrue(len(violations) >= 1)
+
+    def test_safe_fields_preserved_when_one_field_rejected(self):
+        leak = (
+            "def twoSum(nums, target):\n"
+            "    for i in range(len(nums)):\n"
+            "        return [i, i]\n"
+        )
+        resp = _base_response(
+            summary="Good start, check your lookup strategy.",
+            complexity={
+                "time_complexity": "O(n)",
+                "space_complexity": "O(n)",
+                "explanation": leak,
+            },
+        )
+        sanitized, gr = apply_guardrail(resp)
+        self.assertFalse(gr.is_safe)
+        self.assertEqual(sanitized["summary"], "Good start, check your lookup strategy.")
+        self.assertNotIn("def twoSum", sanitized["complexity"]["explanation"])
+
+    def test_repeated_validation_is_consistent(self):
+        resp = _base_response()
+        first, gr1 = apply_guardrail(resp)
+        second, gr2 = apply_guardrail(first)
+        self.assertEqual(gr1.is_safe, gr2.is_safe)
+        self.assertEqual(first, second)
+
+    def test_missing_optional_fields_and_malformed_dict_safe(self):
+        minimal = {"success": True, "problem": "T", "language": "python", "assessment": "unknown", "summary": "Ok."}
+        sanitized, gr = apply_guardrail(minimal)
+        self.assertTrue(gr.is_safe)
+        self.assertEqual(sanitized["summary"], "Ok.")
+        non_dict, gr_non = apply_guardrail("not-a-dict")  # type: ignore[arg-type]
+        self.assertTrue(gr_non.is_safe)
+        self.assertEqual(non_dict, "not-a-dict")
+
 
 if __name__ == "__main__":
     unittest.main()
