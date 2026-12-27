@@ -5,13 +5,13 @@ from pydantic import BaseModel, Field
 
 # Incoming request from the Chrome extension
 class CodeRequest(BaseModel):
-    code: str
-    language: str
-    problem_title: str
-    problem_description: Optional[str] = None
+    code: str = Field(..., max_length=50000)
+    language: str = Field(..., max_length=50)
+    problem_title: str = Field(..., max_length=300)
+    problem_description: Optional[str] = Field(default=None, max_length=20000)
     examples: Optional[Any] = None
     constraints: Optional[Any] = None
-    problem_url: Optional[str] = None
+    problem_url: Optional[str] = Field(default=None, max_length=500)
 
 
 # Individual coding mistakes

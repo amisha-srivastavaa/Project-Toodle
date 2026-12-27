@@ -102,6 +102,12 @@ class TestSchemas(unittest.TestCase):
                 suggestion="Use low/medium/high.",
             )
 
+    def test_code_request_max_length_boundary_and_oversized(self):
+        ok = CodeRequest(code="a" * 50000, language="python", problem_title="Boundary")
+        self.assertEqual(len(ok.code), 50000)
+        with self.assertRaises(ValidationError):
+            CodeRequest(code="a" * 50001, language="python", problem_title="Too Big")
+
 
 if __name__ == "__main__":
     unittest.main()

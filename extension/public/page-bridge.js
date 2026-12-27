@@ -1,4 +1,3 @@
-
 (() => {
   // Prevent duplicate installation
   if (window.__toodleBridgeInstalled) return;
@@ -8,14 +7,17 @@
   console.log('Toodle page bridge installed!');
 
   window.addEventListener('message', (event) => {
-    // Accept messages only from this webpage
-    if (event.source !== window) return;
+    // Accept messages only from this webpage and same origin
+    if (event.source !== window || event.origin !== window.location.origin) return;
 
     const message = event.data;
+    if (!message || typeof message !== 'object') return;
 
     if (
-      message?.source !== 'TOODLE_EXTENSION' ||
-      message?.type !== 'GET_CODE'
+      message.source !== 'TOODLE_EXTENSION' ||
+      message.type !== 'GET_CODE' ||
+      typeof message.requestId !== 'string' ||
+      !message.requestId
     ) {
       return;
     }
@@ -27,12 +29,12 @@
       ? models[0].getValue()
       : null;
 
-    // Send the result back to the extension
+    // Send the result back to the extension scoped to the page origin
     window.postMessage({
       source: 'TOODLE_PAGE',
       type: 'CODE_RESULT',
       requestId: message.requestId,
       code: code
-    }, '*');
+    }, window.location.origin);
   });
 })();
