@@ -838,6 +838,13 @@
       )
     );
 
+    // Problem Title Band
+    const problemBand = createBand(
+      attemptEntry.problem.title || data.problem || "LeetCode Problem",
+      `${(data.language || "code").toUpperCase()} · ${sourceLabel}`
+    );
+    panel.appendChild(problemBand);
+
     // Monospace Verdict Strip
     const vStyle = VERDICT_STYLE[attemptEntry.verdict] || VERDICT_STYLE.WA;
     const verdictBand = document.createElement("div");

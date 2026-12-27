@@ -40,19 +40,35 @@ def _static_only_fallback(
     """Build a transparent, schema-valid response when the AI provider fails."""
     if static_issues:
         count = len(static_issues)
+        first = static_issues[0]
         assessment = "has_issues"
         summary = (
             f"AI analysis is currently unavailable. Static analysis flagged "
             f"{count} potential issue{'s' if count != 1 else ''} in your "
-            f"{request.language} submission."
+            f"{request.language} submission for '{request.problem_title}'."
         )
         hints = [
             {
                 "level": "gentle",
                 "content": (
-                    f"Review {static_issues[0]['title'].lower()} before submitting."
+                    f"In '{request.problem_title}', start by checking: {first['title'].lower()}."
                 ),
-            }
+            },
+            {
+                "level": "guided",
+                "content": (
+                    f"{first['explanation']} Trace a small normal case and a boundary "
+                    "case (such as 0, negative, or max-constraint input) to see how your code behaves."
+                ),
+            },
+            {
+                "level": "specific",
+                "content": (
+                    f"Inspect this region: `{first['evidence']}` — {first['suggestion']}"
+                    if first.get("evidence")
+                    else first["suggestion"]
+                ),
+            },
         ]
     else:
         assessment = "unknown"
