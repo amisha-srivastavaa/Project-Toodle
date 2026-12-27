@@ -20,9 +20,43 @@ import type { Attempt } from './types/attempt';
 
 type BackendStatus = 'idle' | 'checking' | 'online' | 'offline';
 
+interface AiHealthInfo {
+  configuredProvider: string;
+  activeProvider: 'ollama' | 'mock' | 'offline';
+  available: boolean;
+  ollamaReachable: boolean;
+  message: string;
+}
+
+const BACKEND_HEALTH_URL = 'http://127.0.0.1:8000/health';
+const HEALTH_TIMEOUT_MS = 2500;
+
+function parseAiHealth(raw: unknown): AiHealthInfo | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Record<string, unknown>;
+  const active =
+    obj.active_provider === 'ollama' ||
+    obj.active_provider === 'mock' ||
+    obj.active_provider === 'offline'
+      ? obj.active_provider
+      : 'offline';
+  return {
+    configuredProvider:
+      typeof obj.configured_provider === 'string'
+        ? obj.configured_provider
+        : 'unknown',
+    activeProvider: active,
+    available: Boolean(obj.available),
+    ollamaReachable: Boolean(obj.ollama_reachable),
+    message: typeof obj.message === 'string' ? obj.message : '',
+  };
+}
+
 function App() {
   const [attempts, setAttempts] = useState<Attempt[]>([]);
   const [backendStatus, setBackendStatus] = useState<BackendStatus>('idle');
+  const [backendMessage, setBackendMessage] = useState<string>('');
+  const [_aiHealth, setAiHealth] = useState<AiHealthInfo | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -51,16 +85,70 @@ function App() {
 
   async function checkBackend() {
     setBackendStatus('checking');
+    setBackendMessage('');
     const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 2500);
+    const timer = window.setTimeout(() => controller.abort(), HEALTH_TIMEOUT_MS);
     try {
-      const res = await fetch('http://127.0.0.1:8000/openapi.json', {
+      const res = await fetch(BACKEND_HEALTH_URL, {
         method: 'GET',
         signal: controller.signal,
       });
-      setBackendStatus(res.ok ? 'online' : 'offline');
-    } catch {
+
+      if (!res.ok) {
+        setAiHealth(null);
+        setBackendStatus('offline');
+        setBackendMessage(
+          res.status >= 500
+            ? 'Backend returned a server error.'
+            : `Backend returned HTTP ${res.status}.`,
+        );
+        return;
+      }
+
+      let data: unknown;
+      try {
+        data = await res.json();
+      } catch {
+        setAiHealth(null);
+        setBackendStatus('offline');
+        setBackendMessage('Backend returned an invalid JSON health response.');
+        return;
+      }
+
+      if (!data || typeof data !== 'object') {
+        setAiHealth(null);
+        setBackendStatus('offline');
+        setBackendMessage('Backend returned an invalid health response.');
+        return;
+      }
+
+      const payload = data as Record<string, unknown>;
+      const isHealthy =
+        payload.status === 'healthy' && payload.application === 'Toodle';
+
+      if (!isHealthy) {
+        setAiHealth(null);
+        setBackendStatus('offline');
+        setBackendMessage('Backend did not report a healthy Toodle status.');
+        return;
+      }
+
+      const parsedAi = parseAiHealth(payload.ai);
+      setAiHealth(parsedAi);
+      setBackendStatus('online');
+      setBackendMessage(
+        parsedAi && parsedAi.activeProvider === 'offline'
+          ? 'Backend online (AI offline; static analysis available).'
+          : '',
+      );
+    } catch (error) {
+      setAiHealth(null);
       setBackendStatus('offline');
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        setBackendMessage('Backend health check timed out.');
+      } else {
+        setBackendMessage('Backend not running or connection refused.');
+      }
     } finally {
       window.clearTimeout(timer);
     }
@@ -158,6 +246,11 @@ function App() {
           </span>
           <span className="popup-port">127.0.0.1:8000</span>
         </button>
+        {backendMessage && (
+          <p className="popup-muted" role="status">
+            {backendMessage}
+          </p>
+        )}
       </section>
 
       {/* Pipeline Summary */}
