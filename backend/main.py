@@ -1,6 +1,9 @@
 import logging
+import socket
 import time
 from contextlib import asynccontextmanager
+import urllib.error
+import urllib.request
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -58,11 +61,68 @@ def home():
     }
 
 
+def _check_ollama_reachable() -> bool:
+    """Perform a short-timeout reachability check against the local Ollama server."""
+    url = f"{settings.ollama_base_url}/api/tags"
+    timeout = min(settings.ollama_timeout_seconds, 2.0)
+    try:
+        with urllib.request.urlopen(url, timeout=timeout) as response:
+            return 200 <= getattr(response, "status", 200) < 300
+    except (urllib.error.URLError, TimeoutError, socket.timeout, OSError) as exc:
+        logger.warning(
+            "Ollama health check failed | base_url=%s | error_type=%s",
+            settings.ollama_base_url,
+            type(exc).__name__,
+        )
+        return False
+
+
+def _get_ai_health_status() -> dict:
+    """Build safe provider status metadata for GET /health."""
+    configured = analysis_service.provider_name
+
+    if configured == "mock":
+        return {
+            "configured_provider": "mock",
+            "active_provider": "mock",
+            "available": True,
+            "ollama_reachable": False,
+            "message": "Mock provider is active. Output is mock feedback, not genuine AI analysis.",
+        }
+
+    if configured == "ollama":
+        reachable = _check_ollama_reachable()
+        if reachable:
+            return {
+                "configured_provider": "ollama",
+                "active_provider": "ollama",
+                "available": True,
+                "ollama_reachable": True,
+                "message": "Ollama is reachable. AI analysis is available.",
+            }
+        return {
+            "configured_provider": "ollama",
+            "active_provider": "offline",
+            "available": False,
+            "ollama_reachable": False,
+            "message": "Ollama is unavailable. Static analysis is still available.",
+        }
+
+    return {
+        "configured_provider": configured,
+        "active_provider": "offline",
+        "available": False,
+        "ollama_reachable": False,
+        "message": "Configured AI provider status is unknown. Static analysis is still available.",
+    }
+
+
 @app.get("/health")
 def health_check():
     return {
         "status": "healthy",
-        "application": "Toodle"
+        "application": "Toodle",
+        "ai": _get_ai_health_status(),
     }
 
 
