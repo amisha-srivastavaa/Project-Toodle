@@ -28,36 +28,38 @@
 
   function makeSvg(animal) {
     if (animal === "bunny") {
-      return '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" shape-rendering="crispEdges" aria-hidden="true">' +
+      return '<svg width="38" height="36" viewBox="0 0 26 24" fill="none" shape-rendering="crispEdges" aria-hidden="true">' +
         '<rect x="8" y="1" width="2.5" height="6" fill="#e2e8f0"/><rect x="8.8" y="2" width="1" height="4" fill="#38bdf8"/>' +
         '<rect x="13.5" y="1" width="2.5" height="6" fill="#e2e8f0"/><rect x="14.2" y="2" width="1" height="4" fill="#38bdf8"/>' +
-        '<rect x="4" y="15" width="3" height="3" fill="#ffffff"/>' +
         '<rect x="8" y="7" width="8" height="5.5" fill="#e2e8f0"/><rect x="7" y="8" width="1" height="4" fill="#334155"/><rect x="16" y="8" width="1" height="4" fill="#334155"/>' +
         '<rect x="9" y="9" width="2" height="2" fill="#334155"/><rect x="13" y="9" width="2" height="2" fill="#334155"/>' +
         '<rect x="11.5" y="10.8" width="1.2" height="1" fill="#fb7185"/>' +
-        '<rect x="8" y="12.5" width="8" height="1.5" fill="#0ea5e9"/>' +
-        '<rect x="7" y="14" width="10" height="5.5" fill="#e2e8f0"/>' +
+        '<rect x="6" y="12.6" width="12" height="7" fill="#047857"/><rect x="6" y="18.6" width="12" height="1" fill="#d4a94d"/><rect x="8" y="12.5" width="8" height="1.5" fill="#d4a94d"/>' +
+        '<rect x="9" y="14.5" width="6" height="4" fill="#e2e8f0"/>' +
+        '<rect x="18.5" y="11" width="1.4" height="5.5" fill="#78350f"/><rect x="19" y="10" width="1.8" height="1.8" fill="#10b981"/>' +
         '<rect x="7" y="19.5" width="3" height="2.5" fill="#94a3b8"/><rect x="14" y="19.5" width="3" height="2.5" fill="#94a3b8"/></svg>';
     }
     if (animal === "fox") {
-      return '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" shape-rendering="crispEdges" aria-hidden="true">' +
+      return '<svg width="38" height="36" viewBox="0 0 26 24" fill="none" shape-rendering="crispEdges" aria-hidden="true">' +
         '<rect x="3" y="13" width="4" height="4" fill="#ea580c"/><rect x="2" y="11" width="3" height="3" fill="#f97316"/><rect x="1" y="10" width="2" height="2" fill="#ffedd5"/>' +
         '<rect x="7" y="3" width="3" height="4" fill="#ea580c"/><rect x="7" y="3" width="2" height="1.5" fill="#1e293b"/>' +
         '<rect x="14" y="3" width="3" height="4" fill="#ea580c"/><rect x="15" y="3" width="2" height="1.5" fill="#1e293b"/>' +
         '<rect x="8" y="6" width="8" height="6" fill="#ea580c"/><rect x="7" y="8" width="2" height="4" fill="#ffedd5"/><rect x="15" y="8" width="2" height="4" fill="#ffedd5"/>' +
         '<rect x="9" y="8" width="2" height="2" fill="#1e293b"/><rect x="13" y="8" width="2" height="2" fill="#1e293b"/>' +
-        '<rect x="8" y="12" width="8" height="1.5" fill="#0ea5e9"/>' +
-        '<rect x="7" y="13.5" width="10" height="6" fill="#ea580c"/><rect x="10" y="14.5" width="4" height="4.5" fill="#ffedd5"/>' +
+        '<rect x="6" y="12.2" width="12" height="7.3" fill="#7f1d1d"/><rect x="6" y="18.5" width="12" height="1" fill="#d4a94d"/><rect x="8" y="12" width="8" height="1.5" fill="#d4a94d"/>' +
+        '<rect x="9" y="14" width="6" height="4.5" fill="#ea580c"/><rect x="10.5" y="14.8" width="3" height="3.7" fill="#ffedd5"/>' +
+        '<rect x="18.5" y="11" width="1.4" height="5.5" fill="#78350f"/><rect x="19" y="10" width="1.8" height="1.8" fill="#f2cf7e"/>' +
         '<rect x="7" y="19.5" width="2.5" height="2.5" fill="#1e293b"/><rect x="14.5" y="19.5" width="2.5" height="2.5" fill="#1e293b"/></svg>';
     }
-    return '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" shape-rendering="crispEdges" aria-hidden="true">' +
+    return '<svg width="38" height="36" viewBox="0 0 26 24" fill="none" shape-rendering="crispEdges" aria-hidden="true">' +
       '<rect x="4" y="13" width="2" height="5" fill="#0f172a"/><rect x="3" y="11" width="2" height="3" fill="#0f172a"/>' +
       '<rect x="8" y="4" width="2" height="3" fill="#0f172a"/><rect x="9" y="5" width="1" height="2" fill="#38bdf8"/>' +
       '<rect x="14" y="4" width="2" height="3" fill="#0f172a"/><rect x="14" y="5" width="1" height="2" fill="#38bdf8"/>' +
       '<rect x="8" y="6" width="8" height="6" fill="#0f172a"/>' +
       '<rect x="9" y="8" width="2" height="2" fill="#38bdf8"/><rect x="13" y="8" width="2" height="2" fill="#38bdf8"/>' +
-      '<rect x="8" y="12" width="8" height="1.5" fill="#0ea5e9"/>' +
-      '<rect x="7" y="13.5" width="10" height="6" fill="#0f172a"/>' +
+      '<rect x="6" y="12.2" width="12" height="7.3" fill="#1e3a8a"/><rect x="6" y="18.5" width="12" height="1" fill="#d4a94d"/><rect x="8" y="12" width="8" height="1.5" fill="#d4a94d"/>' +
+      '<rect x="9" y="14" width="6" height="4.5" fill="#0f172a"/>' +
+      '<rect x="18.5" y="11" width="1.4" height="5.5" fill="#78350f"/><rect x="19" y="10" width="1.8" height="1.8" fill="#38bdf8"/>' +
       '<rect x="7" y="19.5" width="2.5" height="2.5" fill="#0f172a"/><rect x="14.5" y="19.5" width="2.5" height="2.5" fill="#0f172a"/></svg>';
   }
 

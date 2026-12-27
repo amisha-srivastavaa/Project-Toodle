@@ -5,11 +5,12 @@ from contextlib import asynccontextmanager
 import urllib.error
 import urllib.request
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from analysis_schema import CodeRequest, CodeAnalysisResponse
 from ai_engine.analysis_service import ToodleAnalysisService
+from auth import AuthenticatedUser, get_current_user
 from config import settings
 
 
@@ -124,6 +125,16 @@ def health_check():
         "status": "healthy",
         "application": "Toodle",
         "ai": _get_ai_health_status(),
+    }
+
+
+@app.get("/auth/me")
+def auth_me(current_user: AuthenticatedUser = Depends(get_current_user)):
+    """Protected endpoint returning verified Supabase user claims."""
+    return {
+        "user_id": current_user.user_id,
+        "email": current_user.email,
+        "role": current_user.role,
     }
 
 

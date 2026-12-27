@@ -114,16 +114,27 @@ export default function SheetsView({
     setSearch('');
   }
 
+const EXTERNAL_COLLECTIONS = [
+  { name: "Striver's A2Z DSA Sheet", creator: 'takeUforward', url: 'https://takeuforward.org/strivers-a2z-dsa-course/strivers-a2z-dsa-course-sheet-2/' },
+  { name: 'Grind 75', creator: 'Tech Interview Handbook', url: 'https://www.techinterviewhandbook.org/grind75' },
+  { name: "Love Babbar's 450", creator: '450dsa.com', url: 'https://450dsa.com/' },
+];
+
   return (
     <section className="workspace-band">
       {/* Header + Progress Summary */}
       <div className="band-header">
-        <span className="band-title">
-          {selectedSheet === 'ALL' ? 'DSA Sheets' : selectedSheet}
-          <span className="mono" style={{ fontSize: 11, color: '#64748b', fontWeight: 500 }}>
-            {sheetProgress.practiced}/{sheetProgress.total} ({sheetProgress.pct}%)
+        <div>
+          <span className="band-title" style={{ display: 'block' }}>
+            {selectedSheet === 'ALL' ? 'DSA Quest Library' : selectedSheet}
+            <span className="mono" style={{ fontSize: 11, color: '#c9bfab', fontWeight: 500, marginLeft: 8 }}>
+              {sheetProgress.practiced}/{sheetProgress.total} ({sheetProgress.pct}%)
+            </span>
           </span>
-        </span>
+          <span className="band-meta" style={{ fontSize: 11, marginTop: 2, display: 'block' }}>
+            Choose your path. Master every pattern. Complete your quests.
+          </span>
+        </div>
         <span className="band-meta">
           <span>Auto-syncs AC attempts</span>
           {hasFilters && (
@@ -137,6 +148,83 @@ export default function SheetsView({
             </button>
           )}
         </span>
+      </div>
+
+      {/* Integrated Sheet Collection Cards (verified counts only) */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+          gap: 10,
+          padding: '12px 16px',
+          borderBottom: '1px solid rgba(212, 169, 77, 0.2)',
+          background: 'rgba(7, 11, 20, 0.38)',
+        }}
+      >
+        {ALL_SHEETS.map((sheet) => {
+          const pool = SHEET_PROBLEMS.filter((p) => p.sheets.includes(sheet));
+          const done = pool.filter(
+            (p) => completedSet.has(p.id) || acSlugs.has(p.slug),
+          ).length;
+          const pct = pool.length ? Math.round((done / pool.length) * 100) : 0;
+          const active = selectedSheet === sheet;
+          return (
+            <button
+              key={sheet}
+              type="button"
+              onClick={() => setSelectedSheet(active ? 'ALL' : sheet)}
+              style={{
+                textAlign: 'left',
+                padding: '10px 12px',
+                borderRadius: 6,
+                border: `1px solid ${active ? '#f2cf7e' : 'rgba(212, 169, 77, 0.26)'}`,
+                background: active ? 'rgba(14, 165, 233, 0.14)' : 'rgba(19, 28, 49, 0.72)',
+                color: '#f6efe2',
+                cursor: 'pointer',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <strong style={{ fontFamily: 'Georgia, serif', fontSize: 13.5, color: '#f2cf7e' }}>
+                  {sheet}
+                </strong>
+                <span className="mono" style={{ fontSize: 10, color: '#bae6fd' }}>
+                  {pct}%
+                </span>
+              </div>
+              <div className="mono" style={{ fontSize: 10, color: '#c9bfab', marginTop: 3 }}>
+                {done}/{pool.length} verified quests
+              </div>
+            </button>
+          );
+        })}
+        {EXTERNAL_COLLECTIONS.map((ext) => (
+          <a
+            key={ext.name}
+            href={ext.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              textDecoration: 'none',
+              textAlign: 'left',
+              padding: '10px 12px',
+              borderRadius: 6,
+              border: '1px dashed rgba(212, 169, 77, 0.26)',
+              background: 'rgba(7, 11, 20, 0.45)',
+              color: '#f6efe2',
+              display: 'block',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+              <strong style={{ fontFamily: 'Georgia, serif', fontSize: 12.5, color: '#f6efe2' }}>
+                {ext.name}
+              </strong>
+              <ArrowUpRight size={12} strokeWidth={1.75} style={{ color: '#38bdf8', flexShrink: 0 }} />
+            </div>
+            <div className="mono" style={{ fontSize: 9.5, color: '#c9bfab', marginTop: 3 }}>
+              External link · {ext.creator}
+            </div>
+          </a>
+        ))}
       </div>
 
       {/* Slim Top Progress Bar */}

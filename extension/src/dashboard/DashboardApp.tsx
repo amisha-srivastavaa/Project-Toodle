@@ -223,7 +223,7 @@ export default function DashboardApp() {
             className={`ide-tab ${activeTab === 'sheets' ? 'active' : ''}`}
             onClick={() => jumpToSheets('ALL')}
           >
-            Sheets
+            DSA Quest Library
             <span className="ide-tab-count">
               [{stats.sheetDone}/{stats.sheetTotal}]
             </span>

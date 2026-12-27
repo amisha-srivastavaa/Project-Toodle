@@ -31,6 +31,10 @@ class Settings:
     ollama_timeout_seconds: float
     log_level: str
     allowed_origins: tuple[str, ...]
+    supabase_url: str
+    supabase_jwt_secret: str
+    supabase_jwt_issuer: str
+    supabase_jwt_audience: str
 
 
 def load_settings() -> Settings:
@@ -46,6 +50,10 @@ def load_settings() -> Settings:
             "TOODLE_ALLOWED_ORIGINS",
             ("https://leetcode.com", "http://127.0.0.1:5173", "http://localhost:5173"),
         ),
+        supabase_url=os.getenv("SUPABASE_URL", "").strip().rstrip("/"),
+        supabase_jwt_secret=os.getenv("SUPABASE_JWT_SECRET", "").strip(),
+        supabase_jwt_issuer=os.getenv("SUPABASE_JWT_ISSUER", "").strip(),
+        supabase_jwt_audience=os.getenv("SUPABASE_JWT_AUDIENCE", "authenticated").strip(),
     )
 
 
