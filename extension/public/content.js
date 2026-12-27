@@ -87,6 +87,7 @@
     WA: { bg: "#FFF1F2", text: "#BE123C", border: "#FECDD3", label: "WA // LOGIC_ISSUE" },
     TLE: { bg: "#FFFBEB", text: "#B45309", border: "#FDE68A", label: "TLE // COMPLEXITY_RISK" },
     RE: { bg: "#F5F3FF", text: "#6D28D9", border: "#DDD6FE", label: "RE // RUNTIME_RISK" },
+    UNKNOWN: { bg: "#F1F5F9", text: "#475569", border: "#CBD5E1", label: "NOT VERIFIED" },
   };
 
   // ==========================================
@@ -781,12 +782,20 @@
           ? `${approachObj.approach || "Optimal Approach"}: ${approachObj.explanation || ""} ${approachObj.why_better || ""}`.trim()
           : null;
 
+    const problemName = data.problem || "this problem";
+    const summaryIsUnavailable =
+      typeof data.summary === "string" &&
+      data.summary.toLowerCase().includes("ai analysis is currently unavailable");
+
     return [
       {
         level: 1,
         code: "01",
         title: "CLARIFY",
-        body: hintText(0) || data.summary || "Re-read constraints and verify edge cases.",
+        body:
+          hintText(0) ||
+          (!summaryIsUnavailable && data.summary) ||
+          `For "${problemName}", trace your code step by step on a normal input and boundary cases (such as 0, negative, or minimal input).`,
       },
       {
         level: 2,
@@ -796,7 +805,7 @@
           hintText(1) ||
           (data.recommendations?.[0]?.topic
             ? `Review pattern: ${data.recommendations[0].topic}. ${data.recommendations[0].suggested_focus || ""}`
-            : "Identify the core invariant or data structure required."),
+            : `Check whether your state updates and loop conditions preserve the core invariant for "${problemName}".`),
       },
       {
         level: 3,
@@ -806,7 +815,7 @@
           hintText(2) ||
           (firstIssue
             ? `${firstIssue.title}: ${firstIssue.explanation || ""} ${firstIssue.evidence ? `[${firstIssue.evidence}]` : ""}`
-            : "No specific faulty region reported."),
+            : `Static analysis did not flag a specific faulty line in "${problemName}". Double-check return values, overflow limits, and edge-case guards.`),
       },
       {
         level: 4,
@@ -815,7 +824,7 @@
         body:
           approachStr ||
           hintText(3) ||
-          "Compare your current complexity against the target constraint bounds.",
+          `Verify whether your time and space complexity for "${problemName}" fit the given constraints without extra passes or unnecessary memory.`,
       },
     ];
   }
@@ -846,7 +855,11 @@
     panel.appendChild(problemBand);
 
     // Monospace Verdict Strip
-    const vStyle = VERDICT_STYLE[attemptEntry.verdict] || VERDICT_STYLE.WA;
+    const verdictKey =
+      String(data?.assessment || "").toLowerCase() === "unknown"
+        ? "UNKNOWN"
+        : attemptEntry.verdict;
+    const vStyle = VERDICT_STYLE[verdictKey] || VERDICT_STYLE.UNKNOWN;
     const verdictBand = document.createElement("div");
     Object.assign(verdictBand.style, {
       display: "flex",
