@@ -33,7 +33,7 @@ interface ChromeAPI {
     };
   };
   tabs?: {
-    create: (createProperties: { url: string }) => void;
+    create: (createProperties: { url: string }, callback?: () => void) => void;
   };
   runtime?: {
     getURL: (path: string) => string;

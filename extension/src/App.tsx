@@ -75,11 +75,16 @@ function App() {
   function openDashboard() {
     const dashboardPath = 'dashboard.html';
     if (globalThis.chrome?.tabs?.create && globalThis.chrome?.runtime?.getURL) {
-      globalThis.chrome.tabs.create({
-        url: globalThis.chrome.runtime.getURL(dashboardPath),
+      const dashboardUrl = globalThis.chrome.runtime.getURL(dashboardPath);
+      globalThis.chrome.tabs.create({ url: dashboardUrl }, () => {
+        const lastError = globalThis.chrome?.runtime?.lastError;
+        if (lastError?.message) {
+          setBackendMessage(`Could not open dashboard: ${lastError.message}`);
+        }
       });
       return;
     }
+    // Fallback only for local Vite dev preview outside Chrome extension context
     window.open(dashboardPath, '_blank', 'noopener,noreferrer');
   }
 

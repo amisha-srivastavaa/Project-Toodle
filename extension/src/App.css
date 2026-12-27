@@ -9,12 +9,23 @@
 
 /* Flush Header */
 .popup-header {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 10px 14px;
   border-bottom: 1px solid var(--t-border);
-  background: var(--t-surface);
+  background: var(--t-grad-hero-tint);
+}
+
+.popup-header::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--t-grad-accent-line);
 }
 
 .popup-brand {
@@ -27,9 +38,10 @@
   width: 24px;
   height: 24px;
   border-radius: var(--t-radius-sm);
-  background: var(--t-primary-tint);
+  background: var(--t-grad-surface);
   border: 1px solid var(--t-primary-border);
-  color: var(--t-primary);
+  color: var(--t-primary-hover);
+  box-shadow: 0 1px 2px rgba(14, 165, 233, 0.14);
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -194,13 +206,14 @@
 }
 
 .popup-btn-primary {
-  background: var(--t-primary);
-  border: 1px solid var(--t-primary);
+  background: var(--t-grad-primary);
+  border: 1px solid var(--t-primary-hover);
   color: #ffffff;
+  box-shadow: var(--t-shadow-primary-sm);
 }
 
 .popup-btn-primary:hover {
-  background: var(--t-primary-hover);
+  background: var(--t-grad-primary-hover);
   border-color: var(--t-primary-hover);
 }
 

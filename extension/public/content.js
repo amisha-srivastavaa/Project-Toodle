@@ -371,8 +371,26 @@
   }
 
   function openDashboardTab() {
-    const url = chrome.runtime.getURL("dashboard.html");
-    window.open(url, "_blank", "noopener,noreferrer");
+    if (typeof chrome === "undefined" || !chrome?.runtime?.sendMessage) {
+      showDiagnosticError(
+        "ERR_DASHBOARD",
+        "Could not open the Toodle Dashboard.",
+        "Open the Toodle extension popup and click OPEN DASHBOARD."
+      );
+      return;
+    }
+
+    chrome.runtime.sendMessage({ type: "OPEN_DASHBOARD" }, (response) => {
+      if (chrome.runtime.lastError || !response?.ok) {
+        showDiagnosticError(
+          "ERR_DASHBOARD",
+          "Could not open the Toodle Dashboard.",
+          chrome.runtime.lastError?.message ||
+            response?.error ||
+            "Open the Toodle extension popup and click OPEN DASHBOARD."
+        );
+      }
+    });
   }
 
   function triggerAnalyse() {

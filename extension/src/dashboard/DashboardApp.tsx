@@ -17,6 +17,18 @@ import {
   toggleCompletedSheetId,
 } from '../storage/sheetsStorage';
 import { buildLearningProfile } from '../storage/learningProfile';
+import {
+  DEFAULT_PET_PREFERENCES,
+  getPetPreferences,
+  savePetPreferences,
+  subscribeToPetPreferences,
+  type PetPreferences,
+} from '../storage/petStorage';
+import PetSelector from '../components/PetSelector';
+import SweCursor from '../components/SweCursor';
+import AcademyHero from '../components/AcademyHero';
+import AcademyMap from '../components/AcademyMap';
+import './academy.css';
 import { SHEET_PROBLEMS, getAcSlugsFromAttempts } from '../data/dsaSheets';
 import Heatmap from './Heatmap';
 import AnalyticsSection from './AnalyticsSection';
@@ -30,6 +42,7 @@ type DashboardTab = 'overview' | 'telemetry' | 'inspector' | 'flashcards' | 'she
 export default function DashboardApp() {
   const [attempts, setAttempts] = useState<Attempt[]>([]);
   const [completedSheetIds, setCompletedSheetIds] = useState<string[]>([]);
+  const [petPrefs, setPetPrefs] = useState<PetPreferences>(DEFAULT_PET_PREFERENCES);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<DashboardTab>('overview');
   const [inspectorVerdict, setInspectorVerdict] = useState<'ALL' | Verdict>('ALL');
@@ -38,11 +51,12 @@ export default function DashboardApp() {
   useEffect(() => {
     let active = true;
 
-    Promise.all([seedMockDataIfEmpty(), getCompletedSheetIds()]).then(
-      ([{ attempts: initial }, sheetIds]) => {
+    Promise.all([seedMockDataIfEmpty(), getCompletedSheetIds(), getPetPreferences()]).then(
+      ([{ attempts: initial }, sheetIds, loadedPetPrefs]) => {
         if (!active) return;
         setAttempts(initial);
         setCompletedSheetIds(sheetIds);
+        setPetPrefs(loadedPetPrefs);
         setLoading(false);
       },
     );
@@ -57,10 +71,16 @@ export default function DashboardApp() {
       setCompletedSheetIds(nextIds);
     });
 
+    const unsubscribePet = subscribeToPetPreferences((nextPrefs) => {
+      if (!active) return;
+      setPetPrefs(nextPrefs);
+    });
+
     return () => {
       active = false;
       unsubscribeAttempts();
       unsubscribeSheets();
+      unsubscribePet();
     };
   }, []);
 
@@ -123,6 +143,10 @@ export default function DashboardApp() {
 
   async function handleToggleSheetProblem(problemId: string) {
     setCompletedSheetIds(await toggleCompletedSheetId(problemId));
+  }
+
+  async function handlePetPrefsChange(next: PetPreferences) {
+    setPetPrefs(await savePetPreferences(next));
   }
 
   function jumpToInspector(verdict: 'ALL' | Verdict) {
@@ -293,6 +317,30 @@ export default function DashboardApp() {
         <main>
           {(activeTab === 'overview' || activeTab === 'telemetry') && (
             <>
+              {activeTab === 'overview' && (
+                <>
+                  <AcademyHero
+                    academyPoints={stats.xp}
+                    streakDays={stats.streak}
+                    accomplishmentsUnlocked={
+                      stats.achievements.filter((a) => a.unlocked).length
+                    }
+                    accomplishmentsTotal={stats.achievements.length}
+                    questsDone={stats.sheetDone}
+                    questsTotal={stats.sheetTotal}
+                    onEnterAcademy={() => {
+                      document
+                        .getElementById('academy-map')
+                        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }}
+                    onOpenSpellbook={() => jumpToInspector('ALL')}
+                  />
+                  <AcademyMap
+                    attempts={attempts}
+                    onSelectTopic={(topic) => jumpToSheets(topic)}
+                  />
+                </>
+              )}
               <Heatmap attempts={attempts} weeks={26} />
               <AnalyticsSection
                 attempts={attempts}
@@ -460,6 +508,10 @@ export default function DashboardApp() {
             </section>
           )}
 
+          {activeTab === 'overview' && (
+            <PetSelector prefs={petPrefs} onChange={handlePetPrefsChange} />
+          )}
+
           {activeTab === 'inspector' && (
             <MistakeLog
               attempts={attempts}
@@ -504,6 +556,7 @@ export default function DashboardApp() {
       <ToodleBot
         attempts={attempts}
         completedSheetIds={completedSheetIds}
+        prefs={petPrefs}
         streak={stats.streak}
         avgHint={stats.avgHint}
         dueCards={stats.dueCards}
@@ -511,6 +564,7 @@ export default function DashboardApp() {
         onInspectLast={() => jumpToInspector('ALL')}
         onPracticeWeakTopic={(topic) => jumpToSheets(topic)}
       />
+      <SweCursor />
     </div>
   );
 }
