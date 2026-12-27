@@ -7,15 +7,18 @@
   flex-direction: column;
 }
 
-/* Flush Header */
+/* Academy Handbook Header */
 .popup-header {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--t-border);
-  background: var(--t-grad-hero-tint);
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(212, 169, 77, 0.42);
+  background:
+    radial-gradient(circle at 18% 20%, rgba(56, 189, 248, 0.16), transparent 55%),
+    linear-gradient(135deg, #070b14 0%, #0d1424 65%, #131c31 100%);
+  color: #f6efe2;
 }
 
 .popup-header::before {
@@ -25,7 +28,7 @@
   left: 0;
   right: 0;
   height: 2px;
-  background: var(--t-grad-accent-line);
+  background: linear-gradient(90deg, #38bdf8 0%, #d4a94d 50%, #0ea5e9 100%);
 }
 
 .popup-brand {
@@ -38,10 +41,9 @@
   width: 24px;
   height: 24px;
   border-radius: var(--t-radius-sm);
-  background: var(--t-grad-surface);
-  border: 1px solid var(--t-primary-border);
-  color: var(--t-primary-hover);
-  box-shadow: 0 1px 2px rgba(14, 165, 233, 0.14);
+  background: rgba(14, 165, 233, 0.14);
+  border: 1px solid rgba(212, 169, 77, 0.55);
+  color: #f2cf7e;
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -49,19 +51,19 @@
 
 .popup-brand h1 {
   margin: 0;
-  font-family: var(--t-font-mono);
-  font-size: 12px;
+  font-family: Georgia, 'Palatino Linotype', serif;
+  font-size: 13.5px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--t-text);
+  letter-spacing: 0.06em;
+  color: #f6efe2;
   line-height: 1.1;
 }
 
 .popup-brand p {
-  margin: 1px 0 0;
+  margin: 2px 0 0;
   font-family: var(--t-font-mono);
-  font-size: 10px;
-  color: var(--t-text-muted);
+  font-size: 9.5px;
+  color: #f2cf7e;
 }
 
 .status-pill {
@@ -71,9 +73,9 @@
   font-family: var(--t-font-mono);
   font-size: 10px;
   font-weight: 600;
-  color: var(--t-primary-hover);
-  background: var(--t-primary-tint);
-  border: 1px solid var(--t-primary-border);
+  color: #bae6fd;
+  background: rgba(14, 165, 233, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.4);
   padding: 2px 7px;
   border-radius: var(--t-radius-sm);
 }

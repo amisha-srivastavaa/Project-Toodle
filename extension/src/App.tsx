@@ -10,12 +10,19 @@ import {
 import './App.css';
 
 import Header from './components/Header';
+import PetSprite from './components/PetSprite';
 import {
   computeActiveStreak,
   isFlashcardDueToday,
   seedMockDataIfEmpty,
   subscribeToAttemptChanges,
 } from './storage/attemptsStorage';
+import {
+  DEFAULT_PET_PREFERENCES,
+  getPetPreferences,
+  subscribeToPetPreferences,
+  type PetPreferences,
+} from './storage/petStorage';
 import type { Attempt } from './types/attempt';
 
 type BackendStatus = 'idle' | 'checking' | 'online' | 'offline';
@@ -54,6 +61,7 @@ function parseAiHealth(raw: unknown): AiHealthInfo | null {
 
 function App() {
   const [attempts, setAttempts] = useState<Attempt[]>([]);
+  const [petPrefs, setPetPrefs] = useState<PetPreferences>(DEFAULT_PET_PREFERENCES);
   const [backendStatus, setBackendStatus] = useState<BackendStatus>('idle');
   const [backendMessage, setBackendMessage] = useState<string>('');
   const [aiHealth, setAiHealth] = useState<AiHealthInfo | null>(null);
@@ -63,12 +71,19 @@ function App() {
     seedMockDataIfEmpty().then(({ attempts: loaded }) => {
       if (active) setAttempts(loaded);
     });
+    getPetPreferences().then((loaded) => {
+      if (active) setPetPrefs(loaded);
+    });
     const unsubscribe = subscribeToAttemptChanges((next) => {
       if (active) setAttempts(next);
+    });
+    const unsubscribePet = subscribeToPetPreferences((next) => {
+      if (active) setPetPrefs(next);
     });
     return () => {
       active = false;
       unsubscribe();
+      unsubscribePet();
     };
   }, []);
 
@@ -249,21 +264,30 @@ function App() {
         </div>
       </section>
 
-      {/* Latest Capture Readout */}
+      {/* Latest Capture + Companion Readout */}
       <section className="popup-band">
-        <span className="eyebrow">LATEST CAPTURE</span>
-        {latest ? (
-          <div className="popup-latest-row">
-            <span className="popup-latest-title">{latest.problem.title}</span>
-            <span className={`popup-verdict v-${latest.verdict}`}>
-              {latest.verdict}
-            </span>
+        <div className="popup-latest-row">
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <span className="eyebrow">LATEST SPELL</span>
+            {latest ? (
+              <div className="popup-latest-row">
+                <span className="popup-latest-title">{latest.problem.title}</span>
+                <span className={`popup-verdict v-${latest.verdict}`}>
+                  {latest.verdict}
+                </span>
+              </div>
+            ) : (
+              <p className="popup-muted">
+                Open any LeetCode problem and click TOODLE // ANALYSE.
+              </p>
+            )}
           </div>
-        ) : (
-          <p className="popup-muted">
-            Open any LeetCode problem and click TOODLE // ANALYSE.
-          </p>
-        )}
+          {petPrefs.enabled && (
+            <div title={`Companion: ${petPrefs.animal}`} style={{ flexShrink: 0 }}>
+              <PetSprite animal={petPrefs.animal} state="idle" mood="focused" size={28} />
+            </div>
+          )}
+        </div>
       </section>
 
       {/* Two Clean Bordered Actions */}

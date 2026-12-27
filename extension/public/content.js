@@ -60,20 +60,20 @@
     spinner: '<path d="M21 12a9 9 0 1 1-6.219-8.56"/>',
   };
 
-  // Unified Design Tokens (matching dashboard.html)
+  // Unified Academy Spellbook Design Tokens (midnight ink, parchment, antique gold + sky-blue arcane)
   const TOKENS = {
-    bg: "#F8FAFC",
-    surface: "#FFFFFF",
-    surfaceSubtle: "#F1F5F9",
-    border: "#E2E8F0",
-    borderStrong: "#CBD5E1",
+    bg: "#F6EFE2",
+    surface: "#FDFAF4",
+    surfaceSubtle: "#EFE6D5",
+    border: "#D9CCA9",
+    borderStrong: "#B59C68",
     primary: "#0EA5E9",
     primaryHover: "#0284C7",
     primaryTint: "#F0F9FF",
     primarySoft: "#E0F2FE",
     primaryBorder: "#BAE6FD",
     text: "#0F172A",
-    textSecondary: "#475569",
+    textSecondary: "#334155",
     textMuted: "#64748B",
     errBg: "#FFF1F2",
     errText: "#BE123C",
@@ -147,17 +147,17 @@
     display: "inline-flex",
     alignItems: "center",
     gap: "8px",
-    padding: "8px 13px",
+    padding: "9px 14px",
     background: TOKENS.surface,
     color: TOKENS.text,
-    border: `1px solid ${TOKENS.primary}`,
-    borderRadius: "4px",
+    border: "1px solid #D4A94D",
+    borderRadius: "5px",
     fontFamily: TOKENS.fontMono,
     fontSize: "12px",
     fontWeight: "600",
     letterSpacing: "0.04em",
-    boxShadow: "0 1px 3px rgba(15, 23, 42, 0.08)",
-    transition: "background 0.14s ease, border-color 0.14s ease, transform 0.1s ease",
+    boxShadow: "0 4px 14px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(14, 165, 233, 0.18)",
+    transition: "background 0.14s ease, border-color 0.14s ease, transform 0.12s ease",
   });
 
   setButtonLoading(false);
