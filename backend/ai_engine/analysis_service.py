@@ -9,6 +9,7 @@ from ai_engine.provider import (
     OllamaProvider,
     ProviderError,
 )
+from ai_engine.solution_guardrail import apply_guardrail
 from ai_engine.static_analyzer import analyze_code
 from analysis_schema import CodeRequest
 from config import settings
@@ -132,6 +133,8 @@ class ToodleAnalysisService:
                 provider_name=self.provider_name,
                 failure_reason=str(exc),
             )
+
+        result, _guardrail_result = apply_guardrail(result)
 
         combined_issues = list(static_issues) + list(result.get("issues", []))
         result["issues"] = combined_issues

@@ -1,0 +1,100 @@
+import unittest
+
+from ai_engine.analysis_service import ToodleAnalysisService
+from ai_engine.provider import (
+    AnalysisProvider,
+    ProviderConnectionError,
+    ProviderResponseError,
+    ProviderTimeoutError,
+)
+from analysis_schema import CodeAnalysisResponse, CodeRequest
+
+
+class FakeSuccessProvider(AnalysisProvider):
+    provider_name = "ollama"
+
+    def __init__(self, hints=None):
+        self._hints = (
+            hints
+            if hints is not None
+            else [{"level": "gentle", "content": "AI gentle hint."}]
+        )
+
+    def generate_analysis(self, **kwargs):
+        return {
+            "success": True,
+            "problem": kwargs["problem_title"],
+            "language": kwargs["language"],
+            "assessment": "needs_review",
+            "summary": "AI review summary.",
+            "issues": [],
+            "hints": list(self._hints),
+            "better_approach": None,
+            "complexity": None,
+            "recommendations": [],
+            "limitations": [],
+        }
+
+
+class FakeFailingProvider(AnalysisProvider):
+    provider_name = "ollama"
+
+    def __init__(self, exc):
+        self._exc = exc
+
+    def generate_analysis(self, **kwargs):
+        raise self._exc
+
+
+class TestAnalysisService(unittest.TestCase):
+    def _req(self, code="def f(): return 1"):
+        return CodeRequest(code=code, language="python", problem_title="Sample")
+
+    def test_ai_success_with_static_issues_and_empty_hints(self):
+        service = ToodleAnalysisService(provider=FakeSuccessProvider(hints=[]))
+        res = service.analyze(self._req("for i in range(len(nums) + 1): pass"))
+        validated = CodeAnalysisResponse(**res)
+        self.assertEqual(validated.assessment, "has_issues")
+        self.assertGreaterEqual(len(validated.issues), 1)
+        self.assertEqual(len(validated.hints), 1)
+        self.assertEqual(validated.hints[0].level, "gentle")
+
+    def test_ai_success_without_static_issues(self):
+        service = ToodleAnalysisService(provider=FakeSuccessProvider())
+        res = service.analyze(self._req("def add(a, b): return a + b"))
+        validated = CodeAnalysisResponse(**res)
+        self.assertEqual(validated.assessment, "needs_review")
+        self.assertEqual(validated.summary, "AI review summary.")
+
+    def test_connection_failure_static_only_fallback_with_issues(self):
+        service = ToodleAnalysisService(
+            provider=FakeFailingProvider(ProviderConnectionError("Ollama offline"))
+        )
+        res = service.analyze(self._req("for i in range(len(nums) + 1): pass"))
+        validated = CodeAnalysisResponse(**res)
+        self.assertEqual(validated.assessment, "has_issues")
+        self.assertGreaterEqual(len(validated.issues), 1)
+        self.assertIn("unavailable", validated.summary.lower())
+
+    def test_timeout_without_static_issues_returns_unknown(self):
+        service = ToodleAnalysisService(
+            provider=FakeFailingProvider(ProviderTimeoutError("Timed out"))
+        )
+        res = service.analyze(self._req("def add(a, b): return a + b"))
+        validated = CodeAnalysisResponse(**res)
+        self.assertEqual(validated.assessment, "unknown")
+        self.assertEqual(validated.issues, [])
+        self.assertIn("does not confirm", validated.summary.lower())
+
+    def test_invalid_provider_response_falls_back_safely(self):
+        service = ToodleAnalysisService(
+            provider=FakeFailingProvider(ProviderResponseError("Bad JSON"))
+        )
+        res = service.analyze(self._req("def add(a, b): return a + b"))
+        validated = CodeAnalysisResponse(**res)
+        self.assertEqual(validated.assessment, "unknown")
+        self.assertTrue(any("Bad JSON" in lim for lim in validated.limitations))
+
+
+if __name__ == "__main__":
+    unittest.main()
