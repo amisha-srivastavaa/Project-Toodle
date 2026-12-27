@@ -41,6 +41,16 @@ class TestPromptBuilder(unittest.TestCase):
         for token in expected_tokens:
             self.assertIn(token, prompt)
 
+    def test_build_analysis_prompt_includes_detected_signals(self):
+        prompt = build_analysis_prompt(
+            code="seen = {}",
+            language="python",
+            problem_title="1. Two Sum",
+            detected_signals=["has_hash_map"],
+        )
+        self.assertIn("DETECTED STRUCTURAL SIGNALS", prompt)
+        self.assertIn("has_hash_map", prompt)
+
 
 if __name__ == "__main__":
     unittest.main()

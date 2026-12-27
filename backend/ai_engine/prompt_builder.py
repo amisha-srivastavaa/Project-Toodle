@@ -107,8 +107,14 @@ def build_analysis_prompt(
     problem_description=None,
     examples=None,
     constraints=None,
-    problem_url=None
+    problem_url=None,
+    detected_signals=None,
 ):
+    signals_block = (
+        f"\nDETECTED STRUCTURAL SIGNALS (heuristic/AST — verify independently):\n{format_context(detected_signals)}\n"
+        if detected_signals
+        else ""
+    )
     return f"""
 {SYSTEM_PROMPT}
 
@@ -131,7 +137,7 @@ PROGRAMMING LANGUAGE:
 
 PROBLEM URL:
 {problem_url or "Not provided"}
-
+{signals_block}
 SUBMITTED CODE:
 {code}
 """
