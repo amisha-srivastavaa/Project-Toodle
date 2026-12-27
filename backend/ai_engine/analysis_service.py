@@ -4,6 +4,7 @@ import logging
 import re
 from typing import Any, Optional
 
+from ai_engine.ast_analyzer import analyze_python_ast
 from ai_engine.provider import (
     AnalysisProvider,
     MockAIProvider,
@@ -32,10 +33,10 @@ def _create_default_provider() -> AnalysisProvider:
     )
 
 
-def _extract_code_signals(code: str) -> dict[str, bool]:
-    """Detect reusable structural code signals without executing submitted code."""
+def _extract_code_signals(code: str, language: str = "") -> dict[str, bool]:
+    """Detect reusable structural code signals using AST (Python) + regex heuristics."""
     text = code or ""
-    return {
+    signals = {
         "has_neg_guard": bool(re.search(r"<\s*0\b|<=\s*-1\b", text)),
         "has_digit_mod": bool(re.search(r"%\s*10\b", text)),
         "has_digit_div": bool(re.search(r"(?:/|//)\s*10\b|(?:/|//)=\s*10\b", text)),
@@ -93,6 +94,14 @@ def _extract_code_signals(code: str) -> dict[str, bool]:
         ),
     }
 
+    if language.lower().strip() in ("python", "py"):
+        ast_res = analyze_python_ast(text)
+        if ast_res.parsed:
+            for key, val in ast_res.signals.items():
+                signals[key] = bool(val)
+
+    return signals
+
 
 def _build_contextual_static_hints(
     request: CodeRequest,
@@ -100,7 +109,7 @@ def _build_contextual_static_hints(
 ) -> tuple[list[dict[str, str]], Optional[dict[str, str]], Optional[dict[str, str]]]:
     """Generate deterministic, evidence-backed hints, approach notes, and complexity estimates."""
     title = (request.problem_title or "this problem").strip()
-    signals = _extract_code_signals(request.code)
+    signals = _extract_code_signals(request.code, request.language)
 
     if static_issues:
         first = static_issues[0]
@@ -284,37 +293,6 @@ def _build_contextual_static_hints(
         }
         return hints, None, complexity
 
-    if signals["has_greedy"]:
-        hints = [
-            {
-                "level": "gentle",
-                "content": (
-                    f"For '{title}', your code tracks a running best/extremum in a loop. "
-                    "Verify the order of updating the running minimum/maximum vs. the answer."
-                ),
-            },
-            {
-                "level": "guided",
-                "content": (
-                    "Confirm that the greedy invariant holds for strictly decreasing or "
-                    "flat inputs where no valid improvement exists."
-                ),
-            },
-            {
-                "level": "specific",
-                "content": (
-                    "No suspicious faulty region was flagged by static analysis. "
-                    "Trace a single-element input and a strictly decreasing sequence."
-                ),
-            },
-        ]
-        complexity = {
-            "time_complexity": "O(n)",
-            "space_complexity": "O(1)",
-            "explanation": "Estimated from single-pass greedy tracking; not executed.",
-        }
-        return hints, None, complexity
-
     if signals["has_sliding_window"]:
         hints = [
             {
@@ -343,6 +321,37 @@ def _build_contextual_static_hints(
             "time_complexity": "O(n) (estimated)",
             "space_complexity": "Unknown",
             "explanation": "Estimated from single-pass sliding-window traversal; not executed.",
+        }
+        return hints, None, complexity
+
+    if signals["has_greedy"]:
+        hints = [
+            {
+                "level": "gentle",
+                "content": (
+                    f"For '{title}', your code tracks a running best/extremum in a loop. "
+                    "Verify the order of updating the running minimum/maximum vs. the answer."
+                ),
+            },
+            {
+                "level": "guided",
+                "content": (
+                    "Confirm that the greedy invariant holds for strictly decreasing or "
+                    "flat inputs where no valid improvement exists."
+                ),
+            },
+            {
+                "level": "specific",
+                "content": (
+                    "No suspicious faulty region was flagged by static analysis. "
+                    "Trace a single-element input and a strictly decreasing sequence."
+                ),
+            },
+        ]
+        complexity = {
+            "time_complexity": "O(n)",
+            "space_complexity": "O(1)",
+            "explanation": "Estimated from single-pass greedy tracking; not executed.",
         }
         return hints, None, complexity
 
