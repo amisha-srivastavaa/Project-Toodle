@@ -257,6 +257,21 @@ class TestAnalysisService(unittest.TestCase):
         self.assertIn("recursion", validated.hints[0].content.lower())
         self.assertIn("stack", validated.complexity.space_complexity.lower())
 
+    def test_false_positive_stack_and_binary_search_avoided(self):
+        stack_word_only = "stack_size = 5\nreturn stack_size + 1\n"
+        bs_word_only = "mid = left + right\nreturn mid\n"
+        service = ToodleAnalysisService(
+            provider=FakeFailingProvider(ProviderConnectionError("Ollama offline"))
+        )
+        r1 = CodeAnalysisResponse(
+            **service.analyze(CodeRequest(code=stack_word_only, language="python", problem_title="Simple"))
+        )
+        self.assertNotIn("stack-like structure", r1.hints[0].content.lower())
+        r2 = CodeAnalysisResponse(
+            **service.analyze(CodeRequest(code=bs_word_only, language="python", problem_title="Simple"))
+        )
+        self.assertNotIn("midpoint", r2.hints[0].content.lower())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -51,12 +51,17 @@ def _extract_code_signals(code: str) -> dict[str, bool]:
             )
         ),
         "has_stack": bool(
-            re.search(r"\bstack\b|\bStack<|\bdeque\b|\.pop\s*\(\s*\)", text, re.IGNORECASE)
+            re.search(r"\b(?:Stack<|deque\s*\()", text)
+            or (
+                re.search(r"\bstack\b", text, re.IGNORECASE)
+                and re.search(r"\.(?:push|pop|append)\s*\(", text)
+            )
         ),
         "has_binary_search": bool(
             re.search(r"\bmid\b", text)
             and re.search(r"\b(?:left|lo|low|l)\b", text, re.IGNORECASE)
             and re.search(r"\b(?:right|hi|high|r)\b", text, re.IGNORECASE)
+            and re.search(r"(?:/|//)\s*2\b|>>\s*1\b", text)
         ),
         "has_two_pointers": bool(
             re.search(r"\b(?:left|l)\b", text)
@@ -66,6 +71,7 @@ def _extract_code_signals(code: str) -> dict[str, bool]:
         "has_sliding_window": bool(
             re.search(r"\b(?:window|left|start)\b", text, re.IGNORECASE)
             and re.search(r"\b(?:right|end)\b", text, re.IGNORECASE)
+            and re.search(r"\b(?:while|for)\b", text)
             and re.search(r"\b(?:max|min)\s*\(", text)
         ),
         "has_greedy": bool(
