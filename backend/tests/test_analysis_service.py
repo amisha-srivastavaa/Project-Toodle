@@ -95,6 +95,28 @@ class TestAnalysisService(unittest.TestCase):
         self.assertEqual(validated.assessment, "unknown")
         self.assertTrue(any("Bad JSON" in lim for lim in validated.limitations))
 
+    def test_palindrome_static_only_contextual_hints(self):
+        code = (
+            "class Solution { public: bool isPalindrome(int x) {\n"
+            "  if (x < 0) return false;\n"
+            "  int original = x; long reversenum = 0;\n"
+            "  while (x > 0) { int d = x % 10; reversenum = reversenum * 10 + d; x = x / 10; }\n"
+            "  return original == reversenum;\n"
+            "} };"
+        )
+        service = ToodleAnalysisService(
+            provider=FakeFailingProvider(ProviderConnectionError("Ollama offline"))
+        )
+        req = CodeRequest(code=code, language="cpp", problem_title="Palindrome Number")
+        res = service.analyze(req)
+        validated = CodeAnalysisResponse(**res)
+        self.assertEqual(validated.assessment, "unknown")
+        self.assertEqual(len(validated.hints), 3)
+        self.assertIn("negative", validated.hints[0].content.lower())
+        self.assertIn("wider integer", validated.hints[2].content.lower())
+        self.assertIsNotNone(validated.better_approach)
+        self.assertEqual(validated.complexity.time_complexity, "O(log10 n)")
+
 
 if __name__ == "__main__":
     unittest.main()

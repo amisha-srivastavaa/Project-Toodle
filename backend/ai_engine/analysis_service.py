@@ -1,6 +1,7 @@
 """Coordinates static analysis and the configured AI provider."""
 
 import logging
+import re
 from typing import Any, Optional
 
 from ai_engine.provider import (
@@ -31,27 +32,39 @@ def _create_default_provider() -> AnalysisProvider:
     )
 
 
-def _static_only_fallback(
+def _extract_code_signals(code: str) -> dict[str, bool]:
+    """Detect reusable structural code signals without executing submitted code."""
+    text = code or ""
+    return {
+        "has_neg_guard": bool(re.search(r"<\s*0\b|<=\s*-1\b", text)),
+        "has_digit_mod": bool(re.search(r"%\s*10\b", text)),
+        "has_digit_div": bool(re.search(r"(?:/|//)\s*10\b|(?:/|//)=\s*10\b", text)),
+        "has_wide_int": bool(re.search(r"\b(?:long\s+long|long)\b", text)),
+        "has_equality_cmp": bool(re.search(r"==\s*\w+|\w+\s*==", text)),
+        "has_nested_loop": bool(
+            re.search(r"\b(?:for|while)\b[\s\S]{0,200}\b(?:for|while)\b", text)
+        ),
+        "has_hash_map": bool(
+            re.search(r"\b(?:unordered_map|HashMap|dict|Map|set|unordered_set|HashSet)\b|\{\s*\}", text)
+        ),
+    }
+
+
+def _build_contextual_static_hints(
     request: CodeRequest,
     static_issues: list[dict[str, Any]],
-    provider_name: str,
-    failure_reason: str,
-) -> dict[str, Any]:
-    """Build a transparent, schema-valid response when the AI provider fails."""
+) -> tuple[list[dict[str, str]], Optional[dict[str, str]], Optional[dict[str, str]]]:
+    """Generate deterministic, evidence-backed hints, approach notes, and complexity estimates."""
+    title = (request.problem_title or "this problem").strip()
+    signals = _extract_code_signals(request.code)
+
     if static_issues:
-        count = len(static_issues)
         first = static_issues[0]
-        assessment = "has_issues"
-        summary = (
-            f"AI analysis is currently unavailable. Static analysis flagged "
-            f"{count} potential issue{'s' if count != 1 else ''} in your "
-            f"{request.language} submission for '{request.problem_title}'."
-        )
         hints = [
             {
                 "level": "gentle",
                 "content": (
-                    f"In '{request.problem_title}', start by checking: {first['title'].lower()}."
+                    f"In '{title}', start by checking: {first['title'].lower()}."
                 ),
             },
             {
@@ -70,35 +83,154 @@ def _static_only_fallback(
                 ),
             },
         ]
+        return hints, None, None
+
+    # No static issues detected: build contextual observations from actual code signals
+    observations: list[str] = []
+    if signals["has_neg_guard"]:
+        observations.append("rejects/handles negative inputs")
+    if signals["has_digit_mod"] and signals["has_digit_div"]:
+        observations.append("extracts digits using modulo/division by 10")
+    if signals["has_equality_cmp"]:
+        observations.append("compares values for equality")
+    if signals["has_wide_int"]:
+        observations.append("uses a wider integer type (long/long long) to mitigate 32-bit overflow")
+    if signals["has_hash_map"]:
+        observations.append("uses a hash-based structure for lookups")
+
+    if signals["has_digit_mod"] and signals["has_digit_div"]:
+        hints = [
+            {
+                "level": "gentle",
+                "content": (
+                    f"For '{title}', your code {', '.join(observations)}. "
+                    "Verify how it handles 0, negative values, and numbers ending in 0 (e.g. 10)."
+                ),
+            },
+            {
+                "level": "guided",
+                "content": (
+                    "When reversing digits, trace whether the loop leaves the original input "
+                    "preserved for comparison and whether trailing zeros behave as expected."
+                ),
+            },
+            {
+                "level": "specific",
+                "content": (
+                    "No suspicious faulty region was flagged by static analysis. "
+                    + (
+                        "Your use of a wider integer type helps reduce 32-bit overflow risk."
+                        if signals["has_wide_int"]
+                        else "Double-check for 32-bit integer overflow if the language uses fixed-width ints."
+                    )
+                ),
+            },
+        ]
+        better_approach = {
+            "approach": "Half-digit reversal (O(log10 n) time, O(1) space)",
+            "explanation": (
+                "Reversing only half the digits avoids constructing the full reversed number "
+                "and works in 32-bit integers without needing a wider integer type."
+            ),
+            "why_better": (
+                "Reduces overflow risk even on strict 32-bit constraints while keeping O(1) extra space."
+            ),
+        }
+        complexity = {
+            "time_complexity": "O(log10 n)",
+            "space_complexity": "O(1)",
+            "explanation": (
+                "Estimated from the digit-division loop pattern (dividing by 10 each iteration). "
+                "Not verified by execution."
+            ),
+        }
+        return hints, better_approach, complexity
+
+    if signals["has_nested_loop"] and not signals["has_hash_map"]:
+        hints = [
+            {
+                "level": "gentle",
+                "content": (
+                    f"For '{title}', your code appears to use nested loops. "
+                    "Check the input constraints to see if quadratic time could hit TLE."
+                ),
+            },
+            {
+                "level": "guided",
+                "content": (
+                    "Ask whether the inner loop is repeatedly searching for a value that "
+                    "could be remembered or narrowed down in a single pass."
+                ),
+            },
+            {
+                "level": "specific",
+                "content": (
+                    "No specific bug was flagged by static analysis, but review the nested "
+                    "loop boundaries and redundant work."
+                ),
+            },
+        ]
+        complexity = {
+            "time_complexity": "O(n^2) (estimated)",
+            "space_complexity": "Unknown",
+            "explanation": "Estimated from nested loop detection; not verified by execution.",
+        }
+        return hints, None, complexity
+
+    hints = [
+        {
+            "level": "gentle",
+            "content": (
+                f"For '{title}', trace your code step by step on a normal case "
+                "and a boundary case (such as 0, negative, or empty input)."
+            ),
+        },
+        {
+            "level": "guided",
+            "content": (
+                (
+                    f"Observed code signals: {', '.join(observations)}. "
+                    if observations
+                    else ""
+                )
+                + "Check whether your state updates and loop conditions preserve the core invariant."
+            ),
+        },
+        {
+            "level": "specific",
+            "content": (
+                "Static analysis did not flag a specific faulty region. "
+                "Review your return value and edge-case guards against the problem constraints."
+            ),
+        },
+    ]
+    return hints, None, None
+
+
+def _static_only_fallback(
+    request: CodeRequest,
+    static_issues: list[dict[str, Any]],
+    provider_name: str,
+    failure_reason: str,
+) -> dict[str, Any]:
+    """Build a transparent, schema-valid response when the AI provider fails."""
+    hints, better_approach, complexity = _build_contextual_static_hints(
+        request, static_issues
+    )
+    if static_issues:
+        count = len(static_issues)
+        assessment = "has_issues"
+        summary = (
+            f"AI analysis is currently unavailable. Static analysis flagged "
+            f"{count} potential issue{'s' if count != 1 else ''} in your "
+            f"{request.language} submission for '{request.problem_title}'."
+        )
     else:
         assessment = "unknown"
         summary = (
             "AI analysis is currently unavailable, and static analysis did not "
             "flag any known patterns. This does not confirm that your code is correct."
         )
-        hints = [
-            {
-                "level": "gentle",
-                "content": (
-                    f"For '{request.problem_title}', trace your code step by step on "
-                    "a normal case and a boundary case (such as 0, negative, or empty input)."
-                ),
-            },
-            {
-                "level": "guided",
-                "content": (
-                    "Check whether your state updates and loop conditions preserve "
-                    "the problem's core invariant on every iteration."
-                ),
-            },
-            {
-                "level": "specific",
-                "content": (
-                    "Review your return value and any arithmetic or indexing operations "
-                    "against the problem constraints. (AI-specific pointer unavailable offline.)"
-                ),
-            },
-        ]
 
     return {
         "success": True,
@@ -108,8 +240,8 @@ def _static_only_fallback(
         "summary": summary,
         "issues": list(static_issues),
         "hints": hints,
-        "better_approach": None,
-        "complexity": None,
+        "better_approach": better_approach,
+        "complexity": complexity,
         "recommendations": [],
         "limitations": [
             f"AI provider ({provider_name}) unavailable: {failure_reason}",
