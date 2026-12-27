@@ -309,6 +309,130 @@ def _build_contextual_static_hints(
         }
         return hints, None, complexity
 
+    if signals["has_sliding_window"]:
+        hints = [
+            {
+                "level": "gentle",
+                "content": (
+                    f"For '{title}', your code appears to use a sliding window. "
+                    "Verify the exact window boundaries and what makes a window valid or invalid."
+                ),
+            },
+            {
+                "level": "guided",
+                "content": (
+                    "Check both the expand step (right pointer) and shrink step (left pointer) "
+                    "to ensure window state stays accurate before updating the best answer."
+                ),
+            },
+            {
+                "level": "specific",
+                "content": (
+                    "No suspicious faulty region was flagged by static analysis. "
+                    "Test empty, single-element, and all-equal inputs to confirm window termination."
+                ),
+            },
+        ]
+        complexity = {
+            "time_complexity": "O(n) (estimated)",
+            "space_complexity": "Unknown",
+            "explanation": "Estimated from single-pass sliding-window traversal; not executed.",
+        }
+        return hints, None, complexity
+
+    if signals["has_two_pointers"]:
+        hints = [
+            {
+                "level": "gentle",
+                "content": (
+                    f"For '{title}', your code uses two pointers (`left` / `right`). "
+                    "Confirm pointer initialization and whether `<` or `<=` is the right termination condition."
+                ),
+            },
+            {
+                "level": "guided",
+                "content": (
+                    "Check which condition moves `left` forward vs. `right` backward so "
+                    "every iteration strictly reduces the remaining search space."
+                ),
+            },
+            {
+                "level": "specific",
+                "content": (
+                    "No suspicious faulty region was flagged by static analysis. "
+                    "Verify duplicate-skipping logic (if applicable) and minimum-size inputs."
+                ),
+            },
+        ]
+        complexity = {
+            "time_complexity": "O(n) (estimated)",
+            "space_complexity": "O(1)",
+            "explanation": "Estimated from two-pointer traversal without extra containers; not executed.",
+        }
+        return hints, None, complexity
+
+    if signals["has_sorting"]:
+        hints = [
+            {
+                "level": "gentle",
+                "content": (
+                    f"For '{title}', your code sorts the input. "
+                    "Check whether sorting is helpful and whether original indices still matter."
+                ),
+            },
+            {
+                "level": "guided",
+                "content": (
+                    "Confirm the ordering assumption your algorithm relies on after sorting, "
+                    "and verify duplicate elements behave as expected."
+                ),
+            },
+            {
+                "level": "specific",
+                "content": (
+                    "No suspicious faulty region was flagged by static analysis. "
+                    "Remember that sorting typically costs O(n log n) time and may mutate the input."
+                ),
+            },
+        ]
+        complexity = {
+            "time_complexity": "O(n log n) (estimated)",
+            "space_complexity": "Unknown",
+            "explanation": "Estimated from sorting call; actual space depends on language sort implementation.",
+        }
+        return hints, None, complexity
+
+    if signals["has_recursion"]:
+        hints = [
+            {
+                "level": "gentle",
+                "content": (
+                    f"For '{title}', your code uses recursion. "
+                    "Verify that every base case is reachable and returns the correct value."
+                ),
+            },
+            {
+                "level": "guided",
+                "content": (
+                    "Check that each recursive call strictly reduces the problem size "
+                    "so the recursion always terminates without infinite calls."
+                ),
+            },
+            {
+                "level": "specific",
+                "content": (
+                    "No suspicious faulty region was flagged by static analysis. "
+                    "Consider call-stack depth on worst-case constraints and whether memoization is needed."
+                ),
+            },
+        ]
+        complexity = {
+            "time_complexity": "Unknown",
+            "space_complexity": "O(h) stack (estimated)",
+            "explanation": "Recursive call-stack usage scales with recursion depth h; not executed.",
+        }
+        return hints, None, complexity
+
     if signals["has_nested_loop"] and not signals["has_hash_map"]:
         hints = [
             {

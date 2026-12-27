@@ -201,6 +201,62 @@ class TestAnalysisService(unittest.TestCase):
         self.assertIn("midpoint", validated.hints[0].content.lower())
         self.assertEqual(validated.complexity.time_complexity, "O(log n)")
 
+    def test_sliding_window_contextual_hints(self):
+        code = (
+            "def maxWindow(nums):\n"
+            "    left = 0\n"
+            "    best = 0\n"
+            "    for right in range(len(nums)):\n"
+            "        best = max(best, right - left + 1)\n"
+            "    return best\n"
+        )
+        service = ToodleAnalysisService(
+            provider=FakeFailingProvider(ProviderConnectionError("Ollama offline"))
+        )
+        res = service.analyze(CodeRequest(code=code, language="python", problem_title="Window Test"))
+        validated = CodeAnalysisResponse(**res)
+        self.assertEqual(len(validated.hints), 3)
+        self.assertIn("sliding window", validated.hints[0].content.lower())
+
+    def test_two_pointers_contextual_hints(self):
+        code = (
+            "def isPal(s):\n"
+            "    left, right = 0, len(s) - 1\n"
+            "    while left < right:\n"
+            "        if s[left] != s[right]: return False\n"
+            "        left += 1; right -= 1\n"
+            "    return True\n"
+        )
+        service = ToodleAnalysisService(
+            provider=FakeFailingProvider(ProviderConnectionError("Ollama offline"))
+        )
+        res = service.analyze(CodeRequest(code=code, language="python", problem_title="125. Valid Palindrome"))
+        validated = CodeAnalysisResponse(**res)
+        self.assertEqual(len(validated.hints), 3)
+        self.assertIn("two pointers", validated.hints[0].content.lower())
+
+    def test_sorting_contextual_hints(self):
+        code = "def f(nums):\n    nums.sort()\n    return nums[0]\n"
+        service = ToodleAnalysisService(
+            provider=FakeFailingProvider(ProviderConnectionError("Ollama offline"))
+        )
+        res = service.analyze(CodeRequest(code=code, language="python", problem_title="Sort Test"))
+        validated = CodeAnalysisResponse(**res)
+        self.assertEqual(len(validated.hints), 3)
+        self.assertIn("sort", validated.hints[0].content.lower())
+        self.assertEqual(validated.complexity.time_complexity, "O(n log n) (estimated)")
+
+    def test_recursion_contextual_hints(self):
+        code = "def fib(n):\n    if n <= 1: return n\n    return fib(n - 1) + fib(n - 2)\n"
+        service = ToodleAnalysisService(
+            provider=FakeFailingProvider(ProviderConnectionError("Ollama offline"))
+        )
+        res = service.analyze(CodeRequest(code=code, language="python", problem_title="509. Fibonacci Number"))
+        validated = CodeAnalysisResponse(**res)
+        self.assertEqual(len(validated.hints), 3)
+        self.assertIn("recursion", validated.hints[0].content.lower())
+        self.assertIn("stack", validated.complexity.space_complexity.lower())
+
 
 if __name__ == "__main__":
     unittest.main()
