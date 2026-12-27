@@ -6,6 +6,7 @@
   const PANEL_ID = "toodle-analysis-panel";
   const STYLE_ID = "toodle-injected-styles";
   const BACKEND_URL = "http://127.0.0.1:8000/analyze";
+  const ANALYZE_TIMEOUT_MS = 35000;
   const ATTEMPTS_STORAGE_KEY = "toodle_attempts";
 
   if (document.getElementById(BUTTON_ID)) return;
@@ -652,8 +653,35 @@
     return topics.length ? Array.from(new Set(topics)).slice(0, 3) : ["Problem Solving"];
   }
 
+  function classifyAnalysisSource(data) {
+    const limitations = Array.isArray(data?.limitations)
+      ? data.limitations.map((item) => String(item || "").toLowerCase())
+      : [];
+    if (limitations.some((l) => l.includes("mock provider"))) {
+      return "mock";
+    }
+    if (
+      limitations.some(
+        (l) =>
+          l.includes("static-only fallback") ||
+          (l.includes("ai provider") && l.includes("unavailable"))
+      )
+    ) {
+      return "static_only";
+    }
+    return "ai";
+  }
+
+  function isGuardrailTriggered(data) {
+    const limitations = Array.isArray(data?.limitations)
+      ? data.limitations.map((item) => String(item || "").toLowerCase())
+      : [];
+    return limitations.some((l) => l.includes("solution-leak guardrail"));
+  }
+
   function buildAttemptEntry(data, problemTitle, problemUrl) {
     const verdict = mapAssessmentToVerdict(data);
+    const analysisSource = classifyAnalysisSource(data);
     const topics = extractTopics(data);
     const firstIssue =
       Array.isArray(data?.issues) && data.issues.length > 0 ? data.issues[0] : null;
@@ -675,6 +703,7 @@
       approachClassified: extractApproachSlug(data),
       hintLevelReached: 1,
       mistakeSummary,
+      ...(analysisSource === "mock" ? { isMock: true } : {}),
     };
 
     if (firstIssue) {
@@ -794,8 +823,19 @@
   function renderAnalysis(data, attemptEntry) {
     setButtonLoading(false);
     panel.replaceChildren();
+    const analysisSource = classifyAnalysisSource(data);
+    const guardrailTriggered = isGuardrailTriggered(data);
+    const sourceLabel =
+      analysisSource === "mock"
+        ? "MOCK"
+        : analysisSource === "static_only"
+          ? "STATIC ONLY"
+          : "AI + STATIC";
     panel.appendChild(
-      createPanelHeader(`${data.language || "code"} · ${attemptEntry.approachClassified}`, "online")
+      createPanelHeader(
+        `${data.language || "code"} · ${sourceLabel}`,
+        analysisSource === "static_only" ? "offline" : "online"
+      )
     );
 
     // Monospace Verdict Strip
@@ -826,10 +866,39 @@
     panel.appendChild(verdictBand);
 
     // Summary Band
-    const summaryBand = createBand("Assessment Summary", "DIAGNOSIS");
+    const summaryBand = createBand("Assessment Summary", sourceLabel);
     summaryBand.appendChild(
       createText("p", data.summary || "No summary available.", "12px", TOKENS.textSecondary)
     );
+    if (analysisSource === "static_only") {
+      const notice = createText(
+        "p",
+        "Static analysis only: AI analysis is unavailable (ensure Ollama is running). Findings below are heuristic only.",
+        "11px",
+        TOKENS.errText
+      );
+      notice.style.marginTop = "6px";
+      summaryBand.appendChild(notice);
+    } else if (analysisSource === "mock") {
+      const notice = createText(
+        "p",
+        "Testing mode: mock provider output is shown, not genuine AI analysis.",
+        "11px",
+        TOKENS.textMuted
+      );
+      notice.style.marginTop = "6px";
+      summaryBand.appendChild(notice);
+    }
+    if (guardrailTriggered) {
+      const grNotice = createText(
+        "p",
+        "Some generated feedback was withheld by Toodle's solution-leak guardrail.",
+        "11px",
+        TOKENS.textMuted
+      );
+      grNotice.style.marginTop = "6px";
+      summaryBand.appendChild(grNotice);
+    }
     panel.appendChild(summaryBand);
 
     // 4-Level Progressive Hint Stepper
@@ -1088,10 +1157,14 @@
     panel.appendChild(loadingBand);
     panel.style.display = "block";
 
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), ANALYZE_TIMEOUT_MS);
+
     try {
       const response = await fetch(BACKEND_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           code: message.code,
           language,
@@ -1104,19 +1177,30 @@
       });
 
       if (!response.ok) {
-        const responseText = await response.text().catch(() => "");
         const err = new Error(
-          `Backend returned ${response.status}${responseText ? `: ${responseText}` : ""}`
+          response.status >= 500
+            ? `Backend returned a server error (${response.status}).`
+            : `Backend returned HTTP ${response.status}.`
         );
         err.statusCode = response.status;
         throw err;
       }
 
-      const data = await response.json();
-      if (!data || data.success !== true) {
-        throw new Error(
-          data?.message || "The backend returned an unsuccessful analysis response."
+      let data;
+      try {
+        data = await response.json();
+      } catch {
+        const parseErr = new Error("Backend returned invalid JSON.");
+        parseErr.errorCode = "ERR_INVALID_JSON";
+        throw parseErr;
+      }
+
+      if (!data || typeof data !== "object" || data.success !== true) {
+        const schemaErr = new Error(
+          "The backend returned an incomplete or unsuccessful analysis response."
         );
+        schemaErr.errorCode = "ERR_INVALID_RESPONSE";
+        throw schemaErr;
       }
 
       if (message.requestId !== currentRequestId) return;
@@ -1127,12 +1211,26 @@
     } catch (error) {
       console.error("Toodle backend error:", error);
       if (message.requestId !== currentRequestId) return;
-      const codeLabel = error?.statusCode ? `ERR_${error.statusCode}` : "BACKEND_OFFLINE";
+      if (error?.name === "AbortError") {
+        showDiagnosticError(
+          "TIMEOUT",
+          "Analysis request timed out.",
+          `No response received within ${ANALYZE_TIMEOUT_MS / 1000}s. Retry when the backend/Ollama is ready.`
+        );
+        return;
+      }
+      const codeLabel =
+        error?.errorCode ||
+        (error?.statusCode ? `ERR_${error.statusCode}` : "BACKEND_OFFLINE");
       showDiagnosticError(
         codeLabel,
-        "FastAPI server unreachable. Check local server status.",
+        codeLabel === "BACKEND_OFFLINE"
+          ? "FastAPI server unreachable. Check local server status."
+          : "Could not complete analysis.",
         error?.message || "Connection refused"
       );
+    } finally {
+      window.clearTimeout(timeoutId);
     }
   });
 
